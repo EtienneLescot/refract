@@ -34,15 +34,15 @@ ten PNGs and `_capture.json` under `artifacts/desktop/linux/` or
 
 ## What the test checks
 
-1. The launcher creates one Tk window and starts the built Refract CLI with
-   `capture --json`. Its standard output contains the capture report.
+1. The launcher starts the built Refract CLI with `capture --json`. Its standard
+   output contains the capture report.
 2. The prepare hook forwards the complete state through a private temporary
-   directory. The launcher applies the window dimensions, selection, search,
-   theme and editing conditions from the manifest. It returns the window ID
-   only after Tk maps the window.
-3. Refract captures that window. The cleanup hook hides the window and removes
-   its controls before the next state. The launcher owns the window for the
-   whole run and destroys it on exit, including failures.
+   directory. The launcher starts a fresh Tk process with the specified window
+   dimensions, selection, search, theme and editing conditions. It returns the
+   window ID only after the client confirms its window is visible.
+3. Refract captures that window. The cleanup hook asks the launcher to stop
+   its disposable client and wait for it to exit. The next state starts with
+   an independent UI event loop. This also isolates unresponsive Tk windows.
 4. The launcher checks both hooks ran for every state, reads the report and
    decodes the ten PNGs with Tk. It verifies the size and samples nine interior
    pixels against the expected swatch in each state’s `requiredControls`.

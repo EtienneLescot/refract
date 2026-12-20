@@ -2,8 +2,8 @@
 
 import argparse
 import ctypes
-import faulthandler
 import json
+import multiprocessing
 import os
 from pathlib import Path
 import subprocess
@@ -46,75 +46,89 @@ def window_handle(root):
     return get_ancestor(root.winfo_id(), 2)  # GA_ROOT
 
 
-def serve(root, states, platform, out, session):
+def display(settings, ready):
+    # A disposable client owns the whole GUI thread for exactly one state.
+    if sys.platform == "win32":
+        ctypes.windll.user32.SetProcessDPIAware()
+    root = tk.Tk()
+    root.title("Inkwell")
+    root.resizable(False, False)
+    show(root, settings)
+
+    def mapped():
+        if not root.winfo_viewable():
+            root.after(15, mapped)
+            return
+        ready.send(window_handle(root))
+        ready.close()
+
+    root.after(50, mapped)
+    root.mainloop()
+
+
+def stop_client(client):
+    if client is None:
+        return
+    # PrintWindow can leave Tcl/Tk unable to process another event. Only stop
+    # our own throwaway fixture, without relying on its window message loop.
+    if client.is_alive():
+        client.terminate()
+    client.join(timeout=2)
+    if client.is_alive():
+        client.kill()
+        client.join(timeout=2)
+    client.close()
+
+
+def serve(states, platform, out, session):
     command = ["node", str(CLI), "capture", "--root", str(HERE),
                "--platform", platform, "--out", str(out), "--json"]
     env = {**os.environ, "REFRACT_DESKTOP_RUN": str(session)}
+    context = multiprocessing.get_context("spawn")
     process = subprocess.Popen(command, env=env)
     prepared = set()
     cleaned = set()
     deadline = time.monotonic() + 180
-    failures = []
-
-    def fail(_kind, error, _trace):
-        failures.append(error)
-        root.quit()
-
-    def reply(path, target):
-        pending = path.with_suffix(".writing")
-        pending.write_text(str(target), encoding="ascii")
-        pending.replace(path.with_suffix(".reply"))
-        root.after(15, poll)
-
-    def mapped(path, key, until):
-        if not root.winfo_viewable():
-            if time.monotonic() >= until:
-                raise RuntimeError(f"No visible test window for {key}")
-            root.after(15, mapped, path, key, until)
-            return
-        target = window_handle(root)
-        if not target:
-            raise RuntimeError(f"No window handle for {key}")
-        prepared.add(key)
-        reply(path, target)
-
-    def poll():
-        if process.poll() is not None:
-            root.quit()
-            return
-        if time.monotonic() >= deadline:
-            raise TimeoutError("Refract did not finish in three minutes")
-        path = next(session.glob("*.request"), None)
-        if not path:
-            root.after(15, poll)
-            return
-        item = json.loads(path.read_text(encoding="utf-8"))
-        path.unlink()
-        key = item["id"]
-        if key not in states:
-            raise ValueError(f"Unknown state {key}")
-        print(f"{item['action']} {key}", file=sys.stderr, flush=True)
-        if item["action"] == "prepare" and item["state"] == states[key]:
-            show(root, item["state"]["preconditions"])
-            root.deiconify()
-            root.lift()
-            root.after(30, mapped, path, key, time.monotonic() + 2)
-        elif item["action"] == "cleanup":
-            root.withdraw()
-            for child in root.winfo_children():
-                child.destroy()
-            cleaned.add(key)
-            reply(path, 0)
-        else:
-            raise ValueError(f"Unexpected hook or state payload for {key}")
-
+    client = None
     try:
-        # Keep the native message loop responsive while PrintWindow paints the HWND.
-        root.report_callback_exception = fail
-        root.after(0, poll)
-        root.mainloop()
-        if failures:
-            raise failures[0]
+        while process.poll() is None:
+            if time.monotonic() >= deadline:
+                raise TimeoutError("Refract did not finish in three minutes")
+            path = next(session.glob("*.request"), None)
+            if path is None:
+                time.sleep(0.015)
+                continue
+            item = json.loads(path.read_text(encoding="utf-8"))
+            path.unlink()
+            key = item["id"]
+            if key not in states:
+                raise ValueError(f"Unknown state {key}")
+            print(f"{item['action']} {key}", file=sys.stderr, flush=True)
+            target = 0
+            if item["action"] == "prepare" and item["state"] == states[key]:
+                if client is not None:
+                    raise RuntimeError("The previous client was not cleaned up")
+                reader, writer = context.Pipe(duplex=False)
+                with reader, writer:
+                    settings = item["state"]["preconditions"]
+                    client = context.Process(target=display, args=(settings, writer), daemon=True)
+                    client.start()
+                    writer.close()
+                    if not reader.poll(7):
+                        raise TimeoutError(f"No visible test window for {key}")
+                    target = reader.recv()
+                if not target or not client.is_alive():
+                    raise RuntimeError(f"No window handle for {key}")
+                prepared.add(key)
+            elif item["action"] == "cleanup":
+                stop_client(client)
+                client = None
+                cleaned.add(key)
+            else:
+                raise ValueError(f"Unexpected hook or state payload for {key}")
+            pending = path.with_suffix(".writing")
+            pending.write_text(str(target), encoding="ascii")
+            pending.replace(path.with_suffix(".reply"))
         if process.returncode:
             raise SystemExit(process.returncode)
         if prepared != states.keys() or cleaned != states.keys():
@@ -127,6 +141,7 @@ def serve(root, states, platform, out, session):
             except subprocess.TimeoutExpired:
                 process.kill()
                 process.wait()
+        stop_client(client)
 
 
 def check_images(root, states, folder):
@@ -169,22 +184,15 @@ def main():
         parser.error(f"Choose a fresh output directory. {folder} already exists.")
     if not CLI.is_file():
         parser.error("Build the CLI with npm run build first")
-    if platform == "windows":
-        ctypes.windll.user32.SetProcessDPIAware()
-
-    if os.getenv("GITHUB_ACTIONS"):
-        faulthandler.dump_traceback_later(75, repeat=True)
+    with TemporaryDirectory(prefix="refract-desktop-") as directory:
+        serve(states, platform, out, Path(directory))
     root = tk.Tk()
     try:
         root.withdraw()
-        root.title("Inkwell")
-        root.resizable(False, False)
-        with TemporaryDirectory(prefix="refract-desktop-") as directory:
-            serve(root, states, platform, out, Path(directory))
         check_images(root, states, folder)
     finally:
         root.destroy()
-    print(f"Verified ten distinct {platform} window captures.", file=sys.stderr)
+    print(f"Verified ten distinct captures on {platform}.", file=sys.stderr)
 
 
 if __name__ == "__main__":

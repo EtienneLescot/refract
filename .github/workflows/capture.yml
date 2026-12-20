@@ -46,7 +46,11 @@ jobs:
       - name: Check ten Win32 window states
         if: runner.os == 'Windows'
         timeout-minutes: 4
-        run: python -u examples/capture-desktop/run.py --out artifacts/desktop
+        run: |
+          python -u examples/capture-desktop/run.py --out artifacts/desktop
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          # Check that a second pass starts cleanly on the same desktop.
+          python -u examples/capture-desktop/run.py --out "$env:RUNNER_TEMP/repeat-desktop"
       - uses: actions/upload-artifact@v7
         with:
           name: sample-desktop-${{ runner.os }}
