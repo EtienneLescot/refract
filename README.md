@@ -1,6 +1,9 @@
 # Refract
 
-**Keep behavior consistent across independently built apps.**
+**One product. Native on every platform.**
+
+Refract helps teams check that features, interactions, and visual design stay
+consistent across apps while respecting each platform’s conventions.
 
 [![CI](https://github.com/EtienneLescot/refract/actions/workflows/ci.yml/badge.svg)](https://github.com/EtienneLescot/refract/actions/workflows/ci.yml) · [Français](README.fr.md) · [Agent guide](SKILL.md) · [MIT](LICENSE)
 

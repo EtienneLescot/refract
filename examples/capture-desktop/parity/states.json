@@ -1,0 +1,171 @@
+{
+	"$schema": "../../../schema/states.schema.json",
+	"states": [
+		{
+			"id": "01_library",
+			"group": "Library",
+			"surface": "All colors",
+			"preconditions": { "window": [760, 480], "selected": "Harbor" },
+			"requiredControls": [
+				{ "id": "swatch", "cardinality": 1, "default": "#276B98" },
+				{ "id": "hex" }
+			],
+			"visibilityRules": [],
+			"platformExceptions": []
+		},
+		{
+			"id": "02_favorites",
+			"group": "Library",
+			"surface": "Favorites only",
+			"preconditions": {
+				"window": [760, 480],
+				"selected": "Iris",
+				"favoritesOnly": true
+			},
+			"requiredControls": [
+				{ "id": "swatch", "cardinality": 1, "default": "#805DB4" },
+				{ "id": "hex" }
+			],
+			"visibilityRules": [],
+			"platformExceptions": []
+		},
+		{
+			"id": "03_search",
+			"group": "Library",
+			"surface": "Matching search",
+			"preconditions": {
+				"window": [760, 480],
+				"selected": "Sandstone",
+				"query": "sand"
+			},
+			"requiredControls": [
+				{ "id": "swatch", "cardinality": 1, "default": "#D89D5D" },
+				{ "id": "hex" }
+			],
+			"visibilityRules": [],
+			"platformExceptions": []
+		},
+		{
+			"id": "04_no_results",
+			"group": "Library",
+			"surface": "No matching colors",
+			"preconditions": {
+				"window": [760, 480],
+				"selected": null,
+				"query": "violet"
+			},
+			"requiredControls": [
+				{ "id": "swatch", "cardinality": 1, "default": "#E5E9EE" }
+			],
+			"visibilityRules": [
+				{ "control": "hex", "when": "selection is empty", "status": "hidden" }
+			],
+			"platformExceptions": [],
+			"rubric": ["empty"]
+		},
+		{
+			"id": "05_dark",
+			"group": "Appearance",
+			"surface": "Dark theme",
+			"preconditions": {
+				"window": [760, 480],
+				"selected": "Petal",
+				"dark": true
+			},
+			"requiredControls": [
+				{ "id": "swatch", "cardinality": 1, "default": "#E688AC" },
+				{ "id": "hex" }
+			],
+			"visibilityRules": [],
+			"platformExceptions": []
+		},
+		{
+			"id": "06_compact",
+			"group": "Appearance",
+			"surface": "Compact window",
+			"preconditions": { "window": [460, 420], "selected": "Tide" },
+			"requiredControls": [
+				{ "id": "swatch", "cardinality": 1, "default": "#14918A" },
+				{ "id": "hex" }
+			],
+			"visibilityRules": [
+				{
+					"control": "library",
+					"when": "width under 600",
+					"status": "collapsed"
+				}
+			],
+			"platformExceptions": []
+		},
+		{
+			"id": "07_inspector",
+			"group": "Editor",
+			"surface": "RGB inspector",
+			"preconditions": {
+				"window": [760, 480],
+				"selected": "Citrus",
+				"showRgb": true
+			},
+			"requiredControls": [
+				{ "id": "swatch", "cardinality": 1, "default": "#B6BA4D" },
+				{ "id": "hex" }
+			],
+			"visibilityRules": [
+				{ "control": "rgb", "when": "inspector open", "status": "visible" }
+			],
+			"platformExceptions": []
+		},
+		{
+			"id": "08_read_only",
+			"group": "Editor",
+			"surface": "Locked palette",
+			"preconditions": {
+				"window": [760, 480],
+				"selected": "Slate",
+				"locked": true
+			},
+			"requiredControls": [
+				{ "id": "swatch", "cardinality": 1, "default": "#4C596A" },
+				{ "id": "hex" }
+			],
+			"visibilityRules": [
+				{ "control": "hex", "when": "locked", "status": "disabled" }
+			],
+			"platformExceptions": []
+		},
+		{
+			"id": "09_invalid",
+			"group": "Editor",
+			"surface": "Invalid hex value",
+			"preconditions": {
+				"window": [760, 480],
+				"selected": "Clay",
+				"draft": "#E860"
+			},
+			"requiredControls": [
+				{ "id": "swatch", "cardinality": 1, "default": "#B85D46" },
+				{ "id": "hex" }
+			],
+			"visibilityRules": [],
+			"platformExceptions": [],
+			"rubric": ["color"]
+		},
+		{
+			"id": "10_unsaved",
+			"group": "Editor",
+			"surface": "Unsaved preview",
+			"preconditions": {
+				"window": [760, 480],
+				"selected": "Pine",
+				"draft": "#2D7849"
+			},
+			"requiredControls": [
+				{ "id": "swatch", "cardinality": 1, "default": "#2D7849" },
+				{ "id": "hex" }
+			],
+			"visibilityRules": [],
+			"platformExceptions": [],
+			"rubric": ["color"]
+		}
+	]
+}

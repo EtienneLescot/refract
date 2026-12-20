@@ -1,0 +1,89 @@
+{
+	"$schema": "../../schema/capture-plan.schema.json",
+	"platforms": {
+		"android": {
+			"driver": "android",
+			"prepare": ["node", "prepare.mjs"],
+			"settleMs": 1700,
+			"timeoutMs": 45000
+		},
+		"ios": {
+			"driver": "ios-simulator",
+			"prepare": ["node", "prepare.mjs"],
+			"settleMs": 1700,
+			"timeoutMs": 45000
+		}
+	},
+	"states": [
+		{
+			"id": "oslo",
+			"preconditions": {
+				"city": "Oslo",
+				"degrees": 1
+			}
+		},
+		{
+			"id": "lima",
+			"preconditions": {
+				"city": "Lima",
+				"degrees": 19
+			}
+		},
+		{
+			"id": "cairo",
+			"preconditions": {
+				"city": "Cairo",
+				"degrees": 27
+			}
+		},
+		{
+			"id": "tokyo",
+			"preconditions": {
+				"city": "Tokyo",
+				"degrees": 15
+			}
+		},
+		{
+			"id": "reykjavik",
+			"preconditions": {
+				"city": "Reykjavik",
+				"degrees": 4
+			}
+		},
+		{
+			"id": "dakar",
+			"preconditions": {
+				"city": "Dakar",
+				"degrees": 30
+			}
+		},
+		{
+			"id": "london",
+			"preconditions": {
+				"city": "London",
+				"degrees": 11
+			}
+		},
+		{
+			"id": "tromso",
+			"preconditions": {
+				"city": "Tromso",
+				"degrees": 2
+			}
+		},
+		{
+			"id": "athens",
+			"preconditions": {
+				"city": "Athens",
+				"degrees": 23
+			}
+		},
+		{
+			"id": "paris",
+			"preconditions": {
+				"city": "Paris",
+				"degrees": 18
+			}
+		}
+	]
+}

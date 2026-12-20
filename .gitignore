@@ -5,5 +5,8 @@ coverage/
 .DS_Store
 Thumbs.db
 .parity/
+artifacts/
+__pycache__/
+*.pyc
 .env
 .env.*

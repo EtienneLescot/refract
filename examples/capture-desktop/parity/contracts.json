@@ -1,0 +1,45 @@
+{
+	"$schema": "../../../schema/contracts.schema.json",
+	"contracts": [
+		{
+			"id": "paint-swatch",
+			"catalogId": "swatch",
+			"states": [
+				"01_library",
+				"02_favorites",
+				"03_search",
+				"04_no_results",
+				"05_dark",
+				"06_compact",
+				"07_inspector",
+				"08_read_only",
+				"09_invalid",
+				"10_unsaved"
+			],
+			"platforms": {
+				"linux": { "pattern": "tk\\.Frame\\(pane, bg=color\\)", "max": 1 },
+				"windows": { "pattern": "tk\\.Frame\\(pane, bg=color\\)", "max": 1 }
+			}
+		},
+		{
+			"id": "edit-hex",
+			"catalogId": "hex",
+			"states": [
+				"01_library",
+				"02_favorites",
+				"03_search",
+				"05_dark",
+				"06_compact",
+				"07_inspector",
+				"08_read_only",
+				"09_invalid",
+				"10_unsaved"
+			],
+			"platforms": {
+				"linux": { "pattern": "tk\\.Entry\\(", "max": 1 },
+				"windows": { "pattern": "tk\\.Entry\\(", "max": 1 }
+			}
+		}
+	],
+	"interactions": []
+}

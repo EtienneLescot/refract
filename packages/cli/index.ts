@@ -9,13 +9,14 @@ import { context } from "./context.js";
 import { initProject } from "./init.js";
 import { loadProject, packageRoot } from "./load.js";
 
-const help = `Refract · behavioral parity across independent apps
+const help = `Refract · One product. Native on every platform.
 
   parity init
   parity check [contracts|architecture|interactions] [--strict] [--platform <os>] [--baseline <config>]
   parity context <stateId|domain|file>
   parity audit [--strict] [--baseline <config>]
   parity diff-core --matrix <file|dir> --cand <cmd> [--ref <cmd>] [--tolerance <n>] [--timeout <ms>]
+  parity capture --platform <id> --out <dir> [--plan <file>] [--states <ids>] [--target <id>] [--timeout <ms>] [--dry-run]
   parity gallery --before <dir> --after <dir> --out <dir> [--reference <dir>]
 
 All commands accept --root <dir> and --json. Paths are relative to the project root.
@@ -34,6 +35,10 @@ const options = {
 	cand: { type: "string" },
 	tolerance: { type: "string" },
 	timeout: { type: "string" },
+	plan: { type: "string" },
+	states: { type: "string" },
+	target: { type: "string" },
+	"dry-run": { type: "boolean" },
 	before: { type: "string" },
 	after: { type: "string" },
 	out: { type: "string" },
@@ -45,6 +50,15 @@ const allowed: Record<string, string[]> = {
 	context: [],
 	audit: ["strict", "baseline"],
 	"diff-core": ["matrix", "ref", "cand", "tolerance", "timeout"],
+	capture: [
+		"platform",
+		"out",
+		"plan",
+		"states",
+		"target",
+		"timeout",
+		"dry-run",
+	],
 	gallery: ["before", "after", "out", "reference"],
 };
 
@@ -159,6 +173,28 @@ async function main() {
 				`${result.failed}/${result.cases} cases diverged · ${result.differences.length} differences`,
 			);
 			return report(result, lines.join("\n"), result.failed ? 1 : 0);
+		}
+		case "capture": {
+			const { capture } = await import("../capture/index.js");
+			const result = await capture({
+				root,
+				platform: required("platform", v.platform),
+				out: required("out", v.out),
+				plan: v.plan,
+				states: v.states,
+				target: v.target,
+				timeout: numeric("timeout", v.timeout),
+				dryRun: v["dry-run"],
+			});
+			const lines = result.results.map((r) =>
+				r.status === "harness"
+					? `HARNESS ${r.stateId} ${r.errors.map((e) => `${e.phase} ${e.message}`).join(" | ")}`
+					: `${r.status.toUpperCase()} ${r.file}`,
+			);
+			lines.push(
+				`${result.states} states · ${result.captured} captured · ${result.harness} harness issues`,
+			);
+			return report(result, lines.join("\n"), result.harness ? 2 : 0);
 		}
 		case "gallery": {
 			const project = existsSync(join(root, "parity.config.json"))

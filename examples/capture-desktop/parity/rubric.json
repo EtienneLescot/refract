@@ -1,0 +1,19 @@
+{
+	"$schema": "../../../schema/rubric.schema.json",
+	"adaptations": [
+		{
+			"id": "window",
+			"description": "Use the host window decorations, system font and input focus treatment."
+		}
+	],
+	"redLines": [
+		{
+			"id": "color",
+			"description": "Preview the selected color or a valid draft. An invalid draft must preserve the selection."
+		},
+		{
+			"id": "empty",
+			"description": "Hide the hex editor when no colors match the query."
+		}
+	]
+}

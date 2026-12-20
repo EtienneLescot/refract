@@ -56,12 +56,35 @@ export interface InteractionRule {
 	severity?: "error" | "warning";
 }
 
+export interface CaptureSettings {
+	driver:
+		| "windows"
+		| "macos"
+		| "x11"
+		| "wayland"
+		| "android"
+		| "ios-simulator"
+		| "command"
+		| "webdriver";
+	target?: string;
+	prepare?: string[];
+	command?: string[];
+	cleanup?: string[];
+	timeoutMs?: number;
+	settleMs?: number;
+}
+
 export interface Config {
 	name: string;
 	reference?: { id: string; label: string; type: string; root?: string };
 	platforms: Record<
 		string,
-		{ lang: string; root: string; capture?: string; extensions?: string[] }
+		{
+			lang: string;
+			root: string;
+			capture?: string | CaptureSettings;
+			extensions?: string[];
+		}
 	>;
 	core?: { root: string };
 	ssot: {

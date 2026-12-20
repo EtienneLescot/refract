@@ -1,0 +1,34 @@
+{
+	"$schema": "../../schema/parity.config.schema.json",
+	"name": "Inkwell desktop capture",
+	"platforms": {
+		"linux": {
+			"lang": "python-tk",
+			"root": "client",
+			"capture": {
+				"driver": "x11",
+				"prepare": ["python3", "hook.py", "prepare"],
+				"cleanup": ["python3", "hook.py", "cleanup"],
+				"timeoutMs": 20000,
+				"settleMs": 300
+			}
+		},
+		"windows": {
+			"lang": "python-tk",
+			"root": "client",
+			"capture": {
+				"driver": "windows",
+				"prepare": ["python", "hook.py", "prepare"],
+				"cleanup": ["python", "hook.py", "cleanup"],
+				"timeoutMs": 20000,
+				"settleMs": 300
+			}
+		}
+	},
+	"ssot": {
+		"states": "parity/states.json",
+		"contracts": "parity/contracts.json",
+		"rubric": "parity/rubric.json",
+		"invariants": "parity/invariants.yaml"
+	}
+}

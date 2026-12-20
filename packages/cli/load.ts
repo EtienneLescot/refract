@@ -34,6 +34,20 @@ export function localFile(root: string, name: string): string {
 }
 
 export function readDocument<T>(file: string, schema: string): T {
+	if (
+		schema === "capture-plan" &&
+		!engine.getSchema("parity.config.schema.json")
+	) {
+		engine.addSchema(
+			JSON.parse(
+				readFileSync(
+					join(packageRoot, "schema", "parity.config.schema.json"),
+					"utf8",
+				),
+			),
+			"parity.config.schema.json",
+		);
+	}
 	if (!validators.has(schema)) {
 		const source = readFileSync(
 			join(packageRoot, "schema", `${schema}.schema.json`),
