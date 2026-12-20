@@ -12,7 +12,7 @@ import { loadProject, packageRoot } from "./load.js";
 const help = `Refract · One spec, refracted into pure native apps.
 
   parity init
-  parity check [contracts|architecture|interactions] [--strict] [--platform <os>] [--baseline <config>]
+  parity check [contracts|architecture|interactions] [--strict] [--platform <id>] [--baseline <config>]
   parity context <stateId|domain|file>
   parity audit [--strict] [--baseline <config>]
   parity diff-core --matrix <file|dir> --cand <cmd> [--ref <cmd>] [--tolerance <n>] [--timeout <ms>]

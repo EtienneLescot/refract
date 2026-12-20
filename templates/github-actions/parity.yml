@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           repository: EtienneLescot/refract
-          ref: v0.1.0
+          ref: v0.2.0
           path: .parity/tool
           persist-credentials: false
       - run: npm ci --ignore-scripts && npm run build

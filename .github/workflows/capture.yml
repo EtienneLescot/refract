@@ -1,13 +1,15 @@
 name: Native captures
 on:
   push:
-    branches: [main, capture]
+    branches: [main]
     paths:
       - '.github/workflows/capture.yml'
       - 'examples/capture-*/**'
       - 'tests/displays/**'
       - 'packages/capture/**'
       - 'packages/cli/**'
+      - 'packages/gallery/**'
+      - 'packages/model.ts'
       - 'schema/**'
       - 'package*.json'
   workflow_dispatch:
@@ -45,9 +47,9 @@ jobs:
         if: runner.os == 'Windows'
         timeout-minutes: 4
         run: python -u examples/capture-desktop/run.py --out artifacts/desktop
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
-          name: sample-${{ runner.os }}
+          name: sample-desktop-${{ runner.os }}
           path: artifacts/desktop
           retention-days: 7
 
@@ -103,9 +105,9 @@ jobs:
       - name: Stop the test simulator
         if: always() && env.SIM_UDID != ''
         run: xcrun simctl shutdown "$SIM_UDID" || true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
-          name: sample-ios
+          name: sample-mobile-ios
           path: artifacts/mobile
           retention-days: 7
 
@@ -128,12 +130,56 @@ jobs:
         with:
           api-level: 34
           arch: x86_64
-          target: google_apis
+          target: default
           profile: pixel_4
           disable-animations: true
           script: bash examples/capture-mobile/run.sh android emulator-5554
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
-          name: sample-android
+          name: sample-mobile-android
           path: artifacts/mobile
+          retention-days: 7
+
+  review:
+    name: Offline galleries
+    needs: [desktop, android, ios]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: sample-desktop-*
+          merge-multiple: true
+          path: artifacts/desktop
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: sample-mobile-*
+          merge-multiple: true
+          path: artifacts/mobile
+      - name: Pair all ten states on both clients in each offline gallery
+        run: |
+          for sample in desktop mobile; do
+            node dist/packages/cli/index.js gallery --after "artifacts/$sample" --out "review/$sample"
+            node -e '
+              const assert = require("node:assert/strict")
+              const {summary, platforms} = require("./review/" + process.argv[1] + "/_report.json")
+              assert.equal(platforms.length, 2)
+              assert.equal(summary.states, 10)
+              assert.equal(summary.images, 20)
+              assert.equal(summary.missing, 0)
+            ' "$sample"
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: offline-galleries
+          path: review
+          if-no-files-found: error
           retention-days: 7

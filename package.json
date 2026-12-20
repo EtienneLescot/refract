@@ -1,7 +1,7 @@
 {
   "name": "@etiennelescot/refract",
-  "version": "0.1.0",
-  "description": "Contract checks, differential fixtures and offline comparisons for independent native apps.",
+  "version": "0.2.0",
+  "description": "Check feature, interaction and visual parity across native apps. Capture desktop and mobile states and review them offline.",
   "license": "MIT",
   "type": "module",
   "repository": {

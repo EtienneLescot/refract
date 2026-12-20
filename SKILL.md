@@ -1,6 +1,6 @@
 ---
 name: refract
-description: Check parity across independent clients. Use for changes to a state, source contract, interaction, model, rubric, capture set or migration covered by parity.config.json. Also supports standalone JSON comparisons.
+description: Check parity across independent clients. Use for changes to a state, source contract, interaction, model, rubric, capture set or migration covered by parity.config.json. Also supports standalone capture plans and JSON comparisons.
 ---
 
 # Refract
@@ -40,8 +40,16 @@ Prefer `--json`. Parse stdout once and check the exit code.
   `parity diff-core --ref "node old.mjs" --cand "node new.mjs" --matrix fixtures --json`.
   Omit `--ref` for fixtures with goldens. Justify any `--tolerance` in model units.
   Match `fixture` and `path` when reporting differences.
-- For visual changes, collect equivalent states from existing UI tests, then run
-  `parity gallery --before before --after after --out review --json`.
+- For visual changes, read the configured driver and hooks. With a standalone
+  capture plan, use `--plan <path>` and skip unrelated project gates. Preview the
+  selected states with `parity capture --platform <id> --out after --states <ids> --dry-run --json`.
+  Use only a trusted project and an authorized, isolated test target. Mobile
+  drivers capture the entire display. Verify the pinned device or window and
+  remove `--dry-run` to execute. Use a fresh output folder per run.
+- Inspect `after/<platform>/_capture.json` for missing states and failed hooks.
+  A saved PNG establishes that an image was produced. Check that the intended
+  screen is visible. Run `parity gallery --after after --out review --json`.
+  Add `--before before` to compare an earlier run.
   Read `review/_report.json`. Review screenshots using the state rubric.
   Treat `unreviewed` and `harness` as unresolved evidence. A known defect remains
   relevant even if another capture is absent.

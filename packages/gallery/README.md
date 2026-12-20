@@ -3,7 +3,7 @@
 Use the same state IDs and platform names on both sides of the comparison. Each
 capture goes in `<root>/<platform>/<stateId>.png`. For example,
 `before/macos/empty_project.png` pairs with `after/macos/empty_project.png`.
-Both input folders must exist.
+Supply either only the current folder with `--after after`, or both folders with `--before before --after after`. The viewer hides comparison controls for a single series. Capture reports in `<root>/<platform>/_capture.json` retain failed states even when no PNG was produced. The raw errors stay outside the HTML.
 
 ```sh
 parity gallery --before before --after after --out review

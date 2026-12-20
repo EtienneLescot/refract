@@ -45,10 +45,17 @@ export function startViewer() {
 		return field;
 	};
 	const { images, bugs, harness } = report.summary;
+	const unreviewed = report.states.reduce(
+		(count, state) =>
+			count +
+			state.comparisons.filter((item) => item.verdict === "unreviewed").length,
+		0,
+	);
 	get("summary").append(
 		make("span", `${images} capture${images === 1 ? "" : "s"}`),
-		badge("bug", `${bugs} bug${bugs === 1 ? "" : "s"}`),
-		badge("harness", `${harness} harness`),
+		...(unreviewed ? [badge("unreviewed", `${unreviewed} unreviewed`)] : []),
+		...(bugs ? [badge("bug", `${bugs} bug${bugs === 1 ? "" : "s"}`)] : []),
+		...(harness ? [badge("harness", `${harness} harness`)] : []),
 	);
 	const query = get<HTMLInputElement>("query");
 	const groups = [...new Set(report.states.map((s) => s.group))].sort();

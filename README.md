@@ -5,15 +5,16 @@
 Refract helps teams check that features, interactions, and visual design stay
 consistent across apps while respecting each platform’s conventions.
 
-[![CI](https://github.com/EtienneLescot/refract/actions/workflows/ci.yml/badge.svg)](https://github.com/EtienneLescot/refract/actions/workflows/ci.yml) · [Français](README.fr.md) · [Agent guide](SKILL.md) · [MIT](LICENSE)
+[![CI](https://github.com/EtienneLescot/refract/actions/workflows/ci.yml/badge.svg)](https://github.com/EtienneLescot/refract/actions/workflows/ci.yml) [![Native captures](https://github.com/EtienneLescot/refract/actions/workflows/capture.yml/badge.svg?branch=main)](https://github.com/EtienneLescot/refract/actions/workflows/capture.yml) · [Capture guide](docs/capture.md) · [Français](README.fr.md) · [Agent guide](SKILL.md) · [MIT](LICENSE)
 
-A note saved offline should survive reopening on iOS and Android. The iOS app can
-use a toolbar button to dismiss the keyboard. Android can use Back. What should a
-reviewer flag if an agent rewrites one client and changes the storage key?
+A note saved offline should survive reopening on iOS and Android. The gesture
+to dismiss the keyboard can differ. The app might use a toolbar button on iOS
+and system Back on Android. If a change breaks draft recovery on one client,
+the review should flag the lost note and accept both gestures.
 
-Refract gives people and coding agents the same way to answer that question.
-Describe a state, link it to specific checks in each client, then run `parity` in
-a pull request. The report points to a rule, a source location or a differing
+Describe the state, link it to specific checks in each client, then run
+`parity` in a pull request. People and coding agents see the same results.
+The report points to a rule, a source location or a differing
 JSON field. Keep your native APIs, UI code and existing integration tools. Clients
 can share a core or have entirely separate implementations.
 
@@ -44,13 +45,40 @@ node dist/packages/cli/index.js diff-core --root examples/mini-json --matrix len
 | [Unit conversion](examples/mini-json) | One executable, three golden JSON outputs, no UI or project manifest. | Three passes. An optional error affects centimetres only. |
 | [Three desktop clients](examples/mini-3os) | SwiftUI, Win32 and GTK4 source fixtures, two model executables and a gallery. | Two static findings plus one model defect in two of eight cases. |
 
+## Capture real screens
+
+Refract takes a list of states and a target. Your test code decides how to
+reach each state and when it is ready. Refract saves one validated PNG per
+state, records any failures and builds an offline review. Use an existing
+project or a [standalone plan](examples/capture-mobile/plan.json).
+
+Try a dry run first. This command works on any host and opens no windows.
+
+```sh
+npm run parity -- capture --root examples/capture-mobile --plan plan.json --platform ios --states "oslo,paris" --out .parity/demo --dry-run --json
+```
+
+| Run the examples | What the tests verify |
+| --- | --- |
+| [Desktop palette editor](examples/capture-desktop) | Ten layouts and selections in a live window on Windows and Linux/X11. |
+| [Mobile weather apps](examples/capture-mobile) | The same ten inputs on independent UIKit and Android clients. |
+
+![Android and iOS displaying the same weather reading in Refract’s offline gallery](docs/mobile-review.png)
+
+The [capture guide](docs/capture.md) covers Windows, macOS, X11, Wayland,
+Android, iOS Simulator, existing WebDriver sessions and custom commands.
+To see the results, open a successful [native capture run](https://github.com/EtienneLescot/refract/actions/workflows/capture.yml)
+and download `offline-galleries` in the Artifacts section. Extract the archive
+and open `desktop/index.html` or `mobile/index.html`. The [workflow](.github/workflows/capture.yml)
+shows how to collect evidence from separate runners.
+
 ## Add it to your project
 
 To use the tagged source as a development dependency, run these commands from
 the application repository. Git and a TypeScript build run during installation.
 
 ```sh
-npm install --save-dev "git+https://github.com/EtienneLescot/refract.git#v0.1.0"
+npm install --save-dev "git+https://github.com/EtienneLescot/refract.git#v0.2.0"
 npx parity init
 npx parity check --strict
 npx parity audit --strict
@@ -79,7 +107,8 @@ Keep `parity.config.json` and `parity/` under version control.
 | `parity context <stateId\|domain\|path>` | Read exact invariants, applicable rules, exceptions and reference paths. |
 | `parity audit --strict [--baseline old.json]` | Detect missing verifier links, stale paths and ratchet drift. |
 | `parity diff-core --matrix fixtures --cand "node new.mjs" [--ref "node old.mjs"]` | Compare JSON values by field, using a reference process or golden outputs. |
-| `parity gallery --before before --after after --out review` | Build an offline viewer and `_report.json` from PNGs and optional review notes. |
+| `parity capture --platform <id> --out after [--states <ids>]` | Prepare states, capture a specific target and report failures separately. |
+| `parity gallery [--before before] --after after --out review` | Build an offline viewer and `_report.json` from PNGs and optional review notes. |
 
 Use `--root <dir>` to change projects. Use `--json` to emit one JSON object.
 For machine consumers, call the installed binary or use `npm run --silent parity -- …`.
@@ -104,7 +133,7 @@ The demo uses illustrations and supplied verdicts. The viewer keeps missing
 captures separate from product defects. It makes no automatic judgment of
 visual equivalence.
 
-## Scope of v0.1
+## Scope of v0.2
 
 The motivating desktop migration, OpenScreen V3, inventoried 114 states across
 three OS shells. The [desktop example](examples/mini-3os) distills three failure
@@ -112,8 +141,9 @@ modes from that work. Its model and policies live with the fixture. The mobile
 and JSON examples exercise different architectures.
 
 Static checks look for source patterns. Run device or UI tests to confirm
-interaction, accessibility and lifecycle behavior. Supply captures from your own
-test runner. Native capture adapters and an MCP server are outside v0.1.
+interaction, accessibility and lifecycle behavior. A successful capture confirms
+a valid image was saved. Your application tests or reviewers still decide whether
+the screen shows the right content.
 
 ## Develop
 
@@ -126,8 +156,8 @@ npm pack
 
 Strict TypeScript keeps the CLI, manifests and reports typed together.
 Node.js runs the same build on Windows, macOS and Linux and exposes a single npm binary.
-Only Ajv and YAML are direct runtime dependencies. The viewer embeds its own assets.
+Ajv, YAML and pngjs are the three direct runtime dependencies. The viewer embeds its assets.
 
 CI runs lint, type checking, tests and a clean install of the packed CLI on all
-three desktop operating systems. It tests the harness against source fixtures.
-The native examples do not require platform SDKs.
+three desktop operating systems. The unit suite needs no native SDKs. A separate
+workflow builds isolated example clients for end-to-end screenshot tests.

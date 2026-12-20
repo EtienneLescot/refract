@@ -259,3 +259,65 @@ test("WebDriver reuses a session and requests only the screenshot endpoint", asy
 	assert.equal(readFileSync(join(dir, "first.png")).toString("base64"), pixel);
 	assert.ok(!JSON.stringify(result).includes(target));
 });
+
+test("a standalone YAML plan can name two clients on the same platform", async (t) => {
+	const { root } = temp(t);
+	writeFileSync(
+		join(root, "lab.yaml"),
+		`platforms:
+  compact: { driver: android, target: emulator-5554 }
+  expanded: { driver: android, target: emulator-5556 }
+states:
+  - id: draft
+    preconditions: { storage: local }
+`,
+	);
+	for (const platform of ["compact", "expanded"]) {
+		const plan = await capture({
+			root,
+			plan: "lab.yaml",
+			out: "trial",
+			dryRun: true,
+			platform,
+		});
+		assert.equal(plan.driver, "android");
+		assert.deepEqual(plan.results, [
+			{ stateId: "draft", status: "planned", file: `${platform}/draft.png` },
+		]);
+	}
+	assert.ok(!existsSync(join(root, "trial")));
+});
+
+test("WebDriver rejects invalid session addresses and does not follow redirects", async (t) => {
+	const { put, request, root } = temp(t);
+	put(["ready"], { driver: "webdriver" });
+	const paths: string[] = [];
+	const server = createServer((req, res) => {
+		paths.push(String(req.url));
+		res.writeHead(307, { location: "/other" });
+		res.end();
+	});
+	await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+	t.after(() => {
+		server.close();
+	});
+	const address = server.address();
+	assert.ok(address && typeof address !== "string");
+	const base = `http://127.0.0.1:${address.port}`;
+	const session = `${base}/session/one`;
+	for (const [i, target] of [
+		base,
+		`${session}?secret=x`,
+		`${session}#x`,
+		session.replace("http://", "http://user:pass@"),
+		session,
+	].entries()) {
+		const out = `attempt-${i}`;
+		const result = await capture({ ...request, out, target });
+		assert.equal(result.harness, 1);
+		assert.equal(result.captured, 0);
+		assert.ok(!existsSync(join(root, out, request.platform, "ready.png")));
+		assert.ok(!JSON.stringify(result).includes(target));
+	}
+	assert.deepEqual(paths, ["/session/one/screenshot"]);
+});

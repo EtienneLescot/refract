@@ -41,7 +41,7 @@ directories. A selected root with no supported source files is a harness error.
 
 `core.root` is optional metadata. With a reference gallery, set `reference` to
 an object with `id`, `label`, `type` and a `root` for shared `<stateId>.png` files.
-Capture adapters can populate these paths externally.
+Run [capture](capture.md) to create a platform-specific series. The CLI also supports a standalone plan without a project manifest.
 
 ## Describe what must survive
 

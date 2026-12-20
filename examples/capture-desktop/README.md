@@ -6,7 +6,7 @@ process. Refract receives that window’s numeric ID for each state.
 
 ## Run on a test desktop
 
-Run these commands from the repository root after `npm ci` and `npm run build`.
+Run these commands from the repository root after `npm ci`.
 Use Python 3.10 or later with Tk 8.6. No pip packages are needed. Check the
 fixture data without opening a window with `python examples/capture-desktop/run.py --check`.
 

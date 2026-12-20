@@ -74,6 +74,7 @@ main, #caption { overflow-wrap: anywhere }
 .switch [aria-pressed=true] {
   background: var(--paper); color: var(--accent); font-weight: 650; box-shadow: 0 1px 4px #17262521;
 }
+#toolbar[hidden] + #cards { margin-top: 20px }
 #cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(224px, 100%), 1fr)); gap: 16px }
 article { display: flex; flex-direction: column; border-radius: 11px; border: 1px solid var(--border); overflow: hidden }
 article .row { padding: 13px 15px; flex-wrap: wrap; gap: 6px }

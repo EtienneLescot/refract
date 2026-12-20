@@ -1,6 +1,6 @@
 # Weather fixture for Android Emulator
 
-Use a fresh Android 14 emulator in an isolated Ubuntu CI job with `CI=true`.
+Use a fresh Android 14 AOSP emulator in an isolated Ubuntu CI job with `CI=true`.
 Set `SERIAL` to that emulator's explicit `emulator-NNNN` ID. The script uses
 the JDK, `zip`, Android SDK Platform 34, Build Tools 34.0.0 and platform-tools
 from the [Ubuntu runner image](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md#android).
