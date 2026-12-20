@@ -1,0 +1,95 @@
+{
+	"$schema": "http://json-schema.org/draft-07/schema#",
+	"title": "Executable invariants",
+	"type": "object",
+	"properties": {
+		"$schema": {
+			"type": "string",
+			"minLength": 1,
+			"pattern": "\\S"
+		},
+		"invariants": {
+			"type": "array",
+			"items": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"minLength": 1,
+						"pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+					},
+					"domain": {
+						"type": "string",
+						"minLength": 1,
+						"pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+					},
+					"description": {
+						"type": "string",
+						"minLength": 1,
+						"pattern": "\\S"
+					},
+					"states": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"minLength": 1,
+							"pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+						},
+						"minItems": 0,
+						"uniqueItems": true
+					},
+					"files": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"minLength": 1,
+							"pattern": "^(?!/|[A-Za-z]:|.*(?:^|/)\\.\\.(?:/|$)|.*\\\\)(?!.*//).+$"
+						},
+						"minItems": 0,
+						"uniqueItems": true
+					},
+					"checks": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"kind": {
+									"type": "string",
+									"enum": [
+										"contract",
+										"interaction",
+										"architecture",
+										"pipeline",
+										"diff"
+									]
+								},
+								"id": {
+									"type": "string",
+									"minLength": 1,
+									"pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+								}
+							},
+							"required": ["kind", "id"],
+							"additionalProperties": false
+						},
+						"minItems": 0,
+						"uniqueItems": true
+					}
+				},
+				"required": [
+					"id",
+					"domain",
+					"description",
+					"states",
+					"files",
+					"checks"
+				],
+				"additionalProperties": false
+			},
+			"minItems": 0,
+			"uniqueItems": true
+		}
+	},
+	"required": ["invariants"],
+	"additionalProperties": false
+}

@@ -1,0 +1,36 @@
+# yaml-language-server: $schema=../../../schema/invariants.schema.json
+invariants:
+  - id: position-symbol
+    domain: layout
+    description: The position picker uses the eight-position pictogram, never a text arrow.
+    states: [anchor_picker]
+    files:
+      [native/macos/Toolbar.swift, native/windows/main.rs, native/linux/main.rs]
+    checks:
+      - { kind: contract, id: position-icon }
+  - id: export-button
+    domain: output
+    description: The whole action is clickable and dispatches a command, with the appropriate hint and pointer.
+    states: [export_ready]
+    files:
+      [native/macos/Toolbar.swift, native/windows/main.rs, native/linux/main.rs]
+    checks:
+      - { kind: contract, id: export-action }
+      - { kind: interaction, id: export-hit-area }
+      - { kind: interaction, id: export-hint }
+      - { kind: interaction, id: export-cursor }
+      - { kind: architecture, id: direct-ui-doc-mutation }
+  - id: reactive-zoom
+    domain: layout
+    description: Only picture-in-picture may shrink the camera when zoom is active.
+    states: [split_zoom]
+    files: [core/candidate.mjs, core/reference.mjs, fixtures/zoom.matrix.json]
+    checks:
+      - { kind: diff, id: zoom.matrix.json }
+  - id: shared-scene
+    domain: output
+    description: Preview and export on Windows must call the same scene builder.
+    states: [split_zoom]
+    files: [native/windows/preview.rs, native/windows/export.rs]
+    checks:
+      - { kind: pipeline, id: single-scene }

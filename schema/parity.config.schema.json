@@ -1,0 +1,183 @@
+{
+	"$schema": "http://json-schema.org/draft-07/schema#",
+	"title": "Refract project",
+	"type": "object",
+	"properties": {
+		"$schema": {
+			"type": "string",
+			"minLength": 1,
+			"pattern": "\\S"
+		},
+		"name": {
+			"type": "string",
+			"minLength": 1,
+			"pattern": "\\S"
+		},
+		"reference": {
+			"type": "object",
+			"properties": {
+				"id": {
+					"type": "string",
+					"minLength": 1,
+					"pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+				},
+				"label": {
+					"type": "string",
+					"minLength": 1,
+					"pattern": "\\S"
+				},
+				"type": {
+					"type": "string",
+					"minLength": 1,
+					"pattern": "\\S"
+				},
+				"root": {
+					"type": "string",
+					"minLength": 1,
+					"pattern": "^(?!/|[A-Za-z]:|.*(?:^|/)\\.\\.(?:/|$)|.*\\\\)(?!.*//).+$"
+				}
+			},
+			"required": ["id", "label", "type"],
+			"additionalProperties": false
+		},
+		"platforms": {
+			"type": "object",
+			"minProperties": 1,
+			"propertyNames": {
+				"type": "string",
+				"minLength": 1,
+				"pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+			},
+			"additionalProperties": {
+				"type": "object",
+				"properties": {
+					"lang": {
+						"type": "string",
+						"minLength": 1,
+						"pattern": "\\S"
+					},
+					"root": {
+						"type": "string",
+						"minLength": 1,
+						"pattern": "^(?!/|[A-Za-z]:|.*(?:^|/)\\.\\.(?:/|$)|.*\\\\)(?!.*//).+$"
+					},
+					"capture": {
+						"type": "string",
+						"minLength": 1,
+						"pattern": "^(?!/|[A-Za-z]:|.*(?:^|/)\\.\\.(?:/|$)|.*\\\\)(?!.*//).+$"
+					},
+					"extensions": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"minLength": 1,
+							"pattern": "^\\.[a-zA-Z0-9_+-]+$"
+						},
+						"minItems": 1,
+						"uniqueItems": true
+					}
+				},
+				"required": ["lang", "root"],
+				"additionalProperties": false
+			}
+		},
+		"core": {
+			"type": "object",
+			"properties": {
+				"root": {
+					"type": "string",
+					"minLength": 1,
+					"pattern": "^(?!/|[A-Za-z]:|.*(?:^|/)\\.\\.(?:/|$)|.*\\\\)(?!.*//).+$"
+				}
+			},
+			"required": ["root"],
+			"additionalProperties": false
+		},
+		"ssot": {
+			"type": "object",
+			"properties": {
+				"states": {
+					"type": "string",
+					"minLength": 1,
+					"pattern": "^(?!/|[A-Za-z]:|.*(?:^|/)\\.\\.(?:/|$)|.*\\\\)(?!.*//).+$"
+				},
+				"contracts": {
+					"type": "string",
+					"minLength": 1,
+					"pattern": "^(?!/|[A-Za-z]:|.*(?:^|/)\\.\\.(?:/|$)|.*\\\\)(?!.*//).+$"
+				},
+				"rubric": {
+					"type": "string",
+					"minLength": 1,
+					"pattern": "^(?!/|[A-Za-z]:|.*(?:^|/)\\.\\.(?:/|$)|.*\\\\)(?!.*//).+$"
+				},
+				"invariants": {
+					"type": "string",
+					"minLength": 1,
+					"pattern": "^(?!/|[A-Za-z]:|.*(?:^|/)\\.\\.(?:/|$)|.*\\\\)(?!.*//).+$"
+				}
+			},
+			"required": ["states", "contracts", "rubric", "invariants"],
+			"additionalProperties": false
+		},
+		"budgets": {
+			"type": "object",
+			"properties": {
+				"directUiDocMutation": {
+					"type": "object",
+					"properties": {
+						"max": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"mode": {
+							"type": "string",
+							"enum": ["fixed", "ratchet"]
+						},
+						"baseline": {
+							"type": "object",
+							"minProperties": 1,
+							"propertyNames": {
+								"type": "string",
+								"minLength": 1,
+								"pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+							},
+							"additionalProperties": {
+								"type": "integer",
+								"minimum": 0
+							}
+						}
+					},
+					"required": ["max", "mode"],
+					"additionalProperties": false
+				}
+			},
+			"required": ["directUiDocMutation"],
+			"additionalProperties": false
+		},
+		"diff": {
+			"type": "object",
+			"properties": {
+				"matrix": {
+					"type": "string",
+					"minLength": 1,
+					"pattern": "^(?!/|[A-Za-z]:|.*(?:^|/)\\.\\.(?:/|$)|.*\\\\)(?!.*//).+$"
+				},
+				"reference": {
+					"type": "string",
+					"minLength": 1,
+					"pattern": "^(?!/|[A-Za-z]:|.*(?:^|/)\\.\\.(?:/|$)|.*\\\\)(?!.*//).+$"
+				},
+				"candidate": {
+					"type": "string",
+					"minLength": 1,
+					"pattern": "^(?!/|[A-Za-z]:|.*(?:^|/)\\.\\.(?:/|$)|.*\\\\)(?!.*//).+$"
+				}
+			},
+			"required": ["matrix", "candidate"],
+			"additionalProperties": false
+		}
+	},
+	"required": ["name", "platforms", "ssot"],
+	"additionalProperties": false
+}

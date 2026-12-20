@@ -1,0 +1,58 @@
+{
+	"$schema": "http://json-schema.org/draft-07/schema#",
+	"title": "Allowed adaptations and blocking differences",
+	"type": "object",
+	"properties": {
+		"$schema": {
+			"type": "string",
+			"minLength": 1,
+			"pattern": "\\S"
+		},
+		"adaptations": {
+			"type": "array",
+			"items": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"minLength": 1,
+						"pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+					},
+					"description": {
+						"type": "string",
+						"minLength": 1,
+						"pattern": "\\S"
+					}
+				},
+				"required": ["id", "description"],
+				"additionalProperties": false
+			},
+			"minItems": 1,
+			"uniqueItems": true
+		},
+		"redLines": {
+			"type": "array",
+			"items": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"minLength": 1,
+						"pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+					},
+					"description": {
+						"type": "string",
+						"minLength": 1,
+						"pattern": "\\S"
+					}
+				},
+				"required": ["id", "description"],
+				"additionalProperties": false
+			},
+			"minItems": 1,
+			"uniqueItems": true
+		}
+	},
+	"required": ["adaptations", "redLines"],
+	"additionalProperties": false
+}

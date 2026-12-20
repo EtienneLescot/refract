@@ -1,0 +1,46 @@
+{
+	"$schema": "../../../schema/states.schema.json",
+	"states": [
+		{
+			"id": "draft_offline",
+			"group": "Notes",
+			"surface": "Editor",
+			"preconditions": {
+				"online": false,
+				"keyboard": "visible",
+				"draft": "Train at 14:30"
+			},
+			"requiredControls": [
+				{ "id": "note", "cardinality": 1, "labels": { "en": "Note" } },
+				{ "id": "dismiss", "cardinality": 1, "labels": { "en": "Done" } }
+			],
+			"visibilityRules": [
+				{ "control": "note", "when": "offline", "status": "visible" }
+			],
+			"platformExceptions": [
+				{
+					"platform": "android",
+					"ruleId": "keyboard-done",
+					"reason": "Android uses system Back to dismiss the keyboard. Only iOS adds a Done button above the keyboard."
+				}
+			],
+			"rubric": ["native-input", "keyboard", "local-edit", "field-name"]
+		},
+		{
+			"id": "resume_draft",
+			"group": "Notes",
+			"surface": "Editor",
+			"preconditions": {
+				"online": false,
+				"launch": "reopen",
+				"storedDraft": "Train at 14:30"
+			},
+			"requiredControls": [
+				{ "id": "note", "cardinality": 1, "labels": { "en": "Note" } }
+			],
+			"visibilityRules": [],
+			"platformExceptions": [],
+			"rubric": ["native-input", "local-restore", "field-name"]
+		}
+	]
+}

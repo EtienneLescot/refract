@@ -1,0 +1,164 @@
+{
+	"$schema": "http://json-schema.org/draft-07/schema#",
+	"title": "Observable states",
+	"type": "object",
+	"properties": {
+		"$schema": {
+			"type": "string",
+			"minLength": 1,
+			"pattern": "\\S"
+		},
+		"states": {
+			"type": "array",
+			"items": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"minLength": 1,
+						"pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+					},
+					"group": {
+						"type": "string",
+						"minLength": 1,
+						"pattern": "\\S"
+					},
+					"surface": {
+						"type": "string",
+						"minLength": 1,
+						"pattern": "\\S"
+					},
+					"preconditions": {
+						"type": "object"
+					},
+					"requiredControls": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"id": {
+									"type": "string",
+									"minLength": 1,
+									"pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+								},
+								"cardinality": {
+									"type": "integer",
+									"minimum": 0
+								},
+								"labels": {
+									"type": "object",
+									"minProperties": 1,
+									"propertyNames": {
+										"type": "string",
+										"minLength": 1,
+										"pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+									},
+									"additionalProperties": {
+										"type": "string",
+										"minLength": 1,
+										"pattern": "\\S"
+									}
+								},
+								"default": {},
+								"range": {
+									"type": "array",
+									"items": {
+										"type": "number"
+									},
+									"minItems": 2,
+									"maxItems": 2
+								},
+								"unit": {
+									"type": "string",
+									"minLength": 1,
+									"pattern": "\\S"
+								}
+							},
+							"required": ["id"],
+							"additionalProperties": false
+						},
+						"minItems": 0,
+						"uniqueItems": true
+					},
+					"visibilityRules": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"control": {
+									"type": "string",
+									"minLength": 1,
+									"pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+								},
+								"when": {
+									"type": "string",
+									"minLength": 1,
+									"pattern": "\\S"
+								},
+								"status": {
+									"type": "string",
+									"enum": ["hidden", "collapsed", "disabled", "visible"]
+								}
+							},
+							"required": ["control", "when", "status"],
+							"additionalProperties": false
+						},
+						"minItems": 0,
+						"uniqueItems": true
+					},
+					"platformExceptions": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"platform": {
+									"type": "string",
+									"minLength": 1,
+									"pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+								},
+								"reason": {
+									"type": "string",
+									"minLength": 1,
+									"pattern": "\\S"
+								},
+								"ruleId": {
+									"type": "string",
+									"minLength": 1,
+									"pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+								}
+							},
+							"required": ["platform", "reason"],
+							"additionalProperties": false
+						},
+						"minItems": 0,
+						"uniqueItems": true
+					},
+					"rubric": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"minLength": 1,
+							"pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+						},
+						"minItems": 1,
+						"uniqueItems": true
+					}
+				},
+				"required": [
+					"id",
+					"group",
+					"surface",
+					"preconditions",
+					"requiredControls",
+					"visibilityRules",
+					"platformExceptions"
+				],
+				"additionalProperties": false
+			},
+			"minItems": 1,
+			"uniqueItems": true
+		}
+	},
+	"required": ["states"],
+	"additionalProperties": false
+}

@@ -1,0 +1,49 @@
+{
+	"$schema": "../../schema/parity.config.schema.json",
+	"name": "Three native editors",
+	"reference": {
+		"id": "baseline",
+		"label": "Illustrative baseline",
+		"type": "mock",
+		"root": "captures/reference"
+	},
+	"platforms": {
+		"macos": {
+			"lang": "swift",
+			"root": "native/macos"
+		},
+		"windows": {
+			"lang": "rust-win32",
+			"root": "native/windows"
+		},
+		"linux": {
+			"lang": "rust-gtk4",
+			"root": "native/linux"
+		}
+	},
+	"core": {
+		"root": "core"
+	},
+	"ssot": {
+		"states": "parity/states.json",
+		"contracts": "parity/contracts.json",
+		"rubric": "parity/rubric.json",
+		"invariants": "parity/invariants.yaml"
+	},
+	"budgets": {
+		"directUiDocMutation": {
+			"mode": "ratchet",
+			"max": 0,
+			"baseline": {
+				"macos": 0,
+				"windows": 0,
+				"linux": 0
+			}
+		}
+	},
+	"diff": {
+		"matrix": "fixtures",
+		"reference": "core/reference.mjs",
+		"candidate": "core/candidate.mjs"
+	}
+}

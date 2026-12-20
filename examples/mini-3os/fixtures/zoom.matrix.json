@@ -1,0 +1,7 @@
+{
+	"axes": {
+		"layout": ["pip", "split"],
+		"zoomActive": [false, true],
+		"multiClip": [false, true]
+	}
+}

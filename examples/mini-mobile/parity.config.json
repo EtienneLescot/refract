@@ -1,0 +1,14 @@
+{
+	"$schema": "../../schema/parity.config.schema.json",
+	"name": "Offline notes",
+	"platforms": {
+		"ios": { "lang": "swift", "root": "ios" },
+		"android": { "lang": "kotlin", "root": "android" }
+	},
+	"ssot": {
+		"states": "parity/states.json",
+		"contracts": "parity/contracts.json",
+		"rubric": "parity/rubric.json",
+		"invariants": "parity/invariants.yaml"
+	}
+}

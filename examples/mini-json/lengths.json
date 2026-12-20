@@ -1,0 +1,9 @@
+{
+	"base": { "samples": [0, 35] },
+	"axes": { "unit": ["mm", "cm", "m"] },
+	"goldens": [
+		{ "metres": [0, 0.035] },
+		{ "metres": [0, 0.35] },
+		{ "metres": [0, 35] }
+	]
+}

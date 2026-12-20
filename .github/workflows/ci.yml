@@ -1,0 +1,50 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: ${{ matrix.os }} · Node ${{ matrix.node }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            node: 22
+          - os: macos-latest
+            node: 24
+          - os: windows-latest
+            node: 24
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run lint
+      - run: npm test
+      - name: Run the installed CLI outside the source tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm pack --ignore-scripts --silent
+          archives=("$PWD"/*.tgz)
+          mkdir -p .parity/consumer
+          cd .parity/consumer
+          printf '{"private":true}\n' > package.json
+          npm install --ignore-scripts --no-save "${archives[0]}"
+          node_modules/.bin/parity init --root app
+          node_modules/.bin/parity check --root app --strict --json
+          node_modules/.bin/parity audit --root app --strict
+          node_modules/.bin/parity check --root node_modules/@etiennelescot/refract/examples/mini-mobile --strict

@@ -1,0 +1,60 @@
+[
+	{
+		"stateId": "anchor_picker",
+		"platform": "linux",
+		"verdict": "pass",
+		"note": "The picker retains all eight positions."
+	},
+	{
+		"stateId": "anchor_picker",
+		"platform": "macos",
+		"verdict": "pass",
+		"note": "The platform selection ring is allowed."
+	},
+	{
+		"stateId": "anchor_picker",
+		"platform": "windows",
+		"verdict": "bug",
+		"severity": "high",
+		"note": "The Windows toolbar replaces the position grid with a single arrow."
+	},
+	{
+		"stateId": "export_ready",
+		"platform": "macos",
+		"verdict": "bug",
+		"severity": "high",
+		"note": "An interaction check found that only the label receives clicks. The screenshot alone cannot show this."
+	},
+	{
+		"stateId": "export_ready",
+		"platform": "windows",
+		"verdict": "pass",
+		"note": "The export command is available with clips selected."
+	},
+	{
+		"stateId": "export_ready",
+		"platform": "linux",
+		"verdict": "unreviewed"
+	},
+	{
+		"stateId": "split_zoom",
+		"platform": "macos",
+		"verdict": "bug",
+		"severity": "medium",
+		"note": "The model shrinks the camera outside picture-in-picture. The differential run reproduces this in two cases."
+	},
+	{
+		"stateId": "split_zoom",
+		"platform": "windows",
+		"verdict": "bug",
+		"severity": "medium",
+		"note": "The model shrinks the camera outside picture-in-picture. The differential run reproduces this in two cases."
+	},
+	{
+		"stateId": "split_zoom",
+		"platform": "linux",
+		"verdict": "bug",
+		"severity": "medium",
+		"note": "The model shrinks the camera outside picture-in-picture. The differential run reproduces this in two cases."
+	}
+]

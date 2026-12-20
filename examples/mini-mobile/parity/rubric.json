@@ -1,0 +1,27 @@
+{
+	"$schema": "../../../schema/rubric.schema.json",
+	"adaptations": [
+		{
+			"id": "native-input",
+			"description": "Use a SwiftUI text editor or a Material outlined field with native selection and focus."
+		},
+		{
+			"id": "keyboard",
+			"description": "Dismiss the keyboard with the iOS toolbar or Android system Back."
+		}
+	],
+	"redLines": [
+		{
+			"id": "local-edit",
+			"description": "Typing offline must update the local draft."
+		},
+		{
+			"id": "local-restore",
+			"description": "Reopening offline must show exactly the last saved text."
+		},
+		{
+			"id": "field-name",
+			"description": "The accessible name of the editor must be Note in English."
+		}
+	]
+}

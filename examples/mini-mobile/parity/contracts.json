@@ -1,0 +1,88 @@
+{
+	"$schema": "../../../schema/contracts.schema.json",
+	"contracts": [
+		{
+			"id": "note-editor",
+			"catalogId": "note",
+			"states": ["draft_offline", "resume_draft"],
+			"platforms": {
+				"ios": {
+					"files": ["ios/NoteEditor.swift"],
+					"pattern": "TextEditor\\(text:\\s*\\$draft\\)",
+					"max": 1
+				},
+				"android": {
+					"files": ["android/NoteField.kt"],
+					"pattern": "OutlinedTextField\\(\\s*value\\s*=\\s*note\\b",
+					"max": 1
+				}
+			}
+		},
+		{
+			"id": "store-draft",
+			"commandId": "store",
+			"states": ["draft_offline"],
+			"platforms": {
+				"ios": {
+					"files": ["ios/NoteEditor.swift"],
+					"pattern": "@AppStorage\\(\"note\\.draft\"\\)\\s+private var draft\\b"
+				},
+				"android": {
+					"files": ["android/NoteField.kt"],
+					"pattern": "cache\\.edit\\(\\)\\.putString\\(\"body\",\\s*next\\)\\.apply\\(\\)"
+				}
+			}
+		},
+		{
+			"id": "restore-draft",
+			"commandId": "restore",
+			"states": ["resume_draft"],
+			"platforms": {
+				"ios": {
+					"files": ["ios/NoteEditor.swift"],
+					"pattern": "@AppStorage\\(\"note\\.draft\"\\)\\s+private var draft\\b"
+				},
+				"android": {
+					"files": ["android/NoteField.kt"],
+					"pattern": "mutableStateOf\\(cache\\.getString\\(\"body\",\\s*\"\"\\)\\.orEmpty\\(\\)\\)"
+				}
+			}
+		},
+		{
+			"id": "keyboard-done",
+			"commandId": "dismiss",
+			"states": ["draft_offline"],
+			"platforms": {
+				"ios": {
+					"files": ["ios/NoteEditor.swift"],
+					"pattern": "Button\\(action:\\s*\\{\\s*editing\\s*=\\s*false\\s*\\}\\)\\s*\\{\\s*Text\\(\"Done\"\\)",
+					"max": 1
+				}
+			}
+		}
+	],
+	"interactions": [
+		{
+			"id": "ios-hit-area",
+			"platform": "ios",
+			"kind": "swift-button",
+			"files": ["ios/NoteEditor.swift"]
+		},
+		{
+			"id": "ios-note-label",
+			"platform": "ios",
+			"kind": "require",
+			"files": ["ios/NoteEditor.swift"],
+			"pattern": "TextEditor\\(",
+			"expect": "\\.accessibilityLabel\\(\"Note\"\\)"
+		},
+		{
+			"id": "android-note-label",
+			"platform": "android",
+			"kind": "require",
+			"files": ["android/NoteField.kt"],
+			"pattern": "OutlinedTextField\\(",
+			"expect": "label\\s*=\\s*\\{\\s*Text\\(\"Note\"\\)"
+		}
+	]
+}

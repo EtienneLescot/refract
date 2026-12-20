@@ -1,0 +1,89 @@
+{
+	"$schema": "../../../schema/contracts.schema.json",
+	"contracts": [
+		{
+			"id": "position-icon",
+			"catalogId": "anchor",
+			"states": ["anchor_picker"],
+			"platforms": {
+				"macos": {
+					"files": ["native/macos/Toolbar.swift"],
+					"pattern": "AnchorPicker\\(",
+					"min": 1,
+					"max": 1,
+					"forbid": ["icon:\\s*\"[↖↑↗←→↙↓↘]\""]
+				},
+				"windows": {
+					"files": ["native/windows/main.rs"],
+					"pattern": "\\.anchor_picker\\(",
+					"min": 1,
+					"max": 1,
+					"forbid": ["Icon::Text\\(\"[↖↑↗←→↙↓↘]\"\\)"]
+				},
+				"linux": {
+					"files": ["native/linux/main.rs"],
+					"pattern": "anchor_picker\\(",
+					"min": 1,
+					"max": 1,
+					"forbid": ["anchor_picker\\(\"[↖↑↗←→↙↓↘]\"\\)"]
+				}
+			}
+		},
+		{
+			"id": "export-action",
+			"commandId": "export",
+			"states": ["export_ready"],
+			"platforms": {
+				"macos": {
+					"files": ["native/macos/Toolbar.swift"],
+					"pattern": "dispatch\\(\\.export\\)",
+					"min": 1,
+					"max": 1
+				},
+				"windows": {
+					"files": ["native/windows/main.rs"],
+					"pattern": "Command::Export\\b",
+					"min": 1,
+					"max": 1
+				},
+				"linux": {
+					"files": ["native/linux/main.rs"],
+					"pattern": "Command::Export\\b",
+					"min": 1,
+					"max": 1
+				}
+			}
+		}
+	],
+	"interactions": [
+		{
+			"id": "export-hit-area",
+			"platform": "macos",
+			"kind": "swift-button",
+			"files": ["native/macos/Toolbar.swift"]
+		},
+		{
+			"id": "export-hint",
+			"platform": "macos",
+			"kind": "require",
+			"files": ["native/macos/Toolbar.swift"],
+			"pattern": "\\bButton\\b",
+			"expect": "\\.help\\("
+		},
+		{
+			"id": "export-cursor",
+			"platform": "windows",
+			"kind": "require",
+			"pattern": "\\.action_button\\(",
+			"expect": "\\.cursor\\(Cursor::Hand\\)"
+		}
+	],
+	"pipelines": [
+		{
+			"id": "single-scene",
+			"platform": "windows",
+			"consumers": ["native/windows/preview.rs", "native/windows/export.rs"],
+			"shared": "core::build_scene\\("
+		}
+	]
+}

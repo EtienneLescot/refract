@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../../schema/invariants.schema.json
+invariants:
+  - id: local-draft
+    domain: notes
+    description: Each client stores edits locally and reads its own draft on reopen.
+    states: [draft_offline, resume_draft]
+    files: [ios/NoteEditor.swift, android/NoteField.kt]
+    checks:
+      - { kind: contract, id: store-draft }
+      - { kind: contract, id: restore-draft }
+  - id: named-editor
+    domain: notes
+    description: Both editors expose the same field name.
+    states: [draft_offline, resume_draft]
+    files: [ios/NoteEditor.swift, android/NoteField.kt]
+    checks:
+      - { kind: contract, id: note-editor }
+      - { kind: interaction, id: ios-note-label }
+      - { kind: interaction, id: android-note-label }
+  - id: keyboard-dismissal
+    domain: notes
+    description: The entire Done button on the iOS keyboard toolbar responds to a tap.
+    states: [draft_offline]
+    files: [ios/NoteEditor.swift]
+    checks:
+      - { kind: contract, id: keyboard-done }
+      - { kind: interaction, id: ios-hit-area }

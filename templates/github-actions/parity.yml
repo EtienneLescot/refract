@@ -1,0 +1,38 @@
+name: Refract
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - uses: actions/checkout@v6
+        with:
+          repository: EtienneLescot/refract
+          ref: v0.1.0
+          path: .parity/tool
+          persist-credentials: false
+      - run: npm ci --ignore-scripts && npm run build
+        working-directory: .parity/tool
+      - name: Check contracts and audit the ratchet
+        shell: bash
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          cli=.parity/tool/dist/packages/cli/index.js
+          node "$cli" check --strict
+          options=()
+          if [[ -n "$BASE" && ! "$BASE" =~ ^0+$ ]] && git cat-file -e "$BASE:parity.config.json" 2>/dev/null; then
+            git show "$BASE:parity.config.json" > "$RUNNER_TEMP/base.json"
+            options+=(--baseline "$RUNNER_TEMP/base.json")
+          fi
+          node "$cli" audit --strict "${options[@]}"

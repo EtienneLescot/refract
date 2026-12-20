@@ -1,0 +1,72 @@
+{
+	"$schema": "../../../schema/states.schema.json",
+	"states": [
+		{
+			"id": "anchor_picker",
+			"group": "Layout",
+			"surface": "Camera position",
+			"preconditions": {
+				"camera": true,
+				"layout": "pip"
+			},
+			"requiredControls": [
+				{
+					"id": "anchor",
+					"cardinality": 1,
+					"labels": {
+						"en": "Position"
+					},
+					"default": "top-right"
+				}
+			],
+			"visibilityRules": [],
+			"platformExceptions": [],
+			"rubric": ["chrome", "business-icon", "catalog"]
+		},
+		{
+			"id": "export_ready",
+			"group": "Output",
+			"surface": "Export action",
+			"preconditions": {
+				"clips": 1
+			},
+			"requiredControls": [
+				{
+					"id": "export",
+					"cardinality": 1,
+					"labels": {
+						"en": "Export"
+					}
+				}
+			],
+			"visibilityRules": [
+				{
+					"control": "export",
+					"when": "No clips",
+					"status": "disabled"
+				}
+			],
+			"platformExceptions": [],
+			"rubric": [
+				"system-controls",
+				"conventions",
+				"geometry",
+				"business-label",
+				"visibility"
+			]
+		},
+		{
+			"id": "split_zoom",
+			"group": "Layout",
+			"surface": "Split view with zoom",
+			"preconditions": {
+				"layout": "split",
+				"zoomActive": true
+			},
+			"requiredControls": [],
+			"visibilityRules": [],
+			"platformExceptions": [],
+			"rubric": ["chrome", "geometry", "default-range"]
+		}
+	]
+}

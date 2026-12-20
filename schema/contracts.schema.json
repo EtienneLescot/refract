@@ -1,0 +1,236 @@
+{
+	"$schema": "http://json-schema.org/draft-07/schema#",
+	"title": "Contracts and static rules",
+	"type": "object",
+	"properties": {
+		"$schema": {
+			"type": "string",
+			"minLength": 1,
+			"pattern": "\\S"
+		},
+		"contracts": {
+			"type": "array",
+			"items": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"minLength": 1,
+						"pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+					},
+					"commandId": {
+						"type": "string",
+						"minLength": 1,
+						"pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+					},
+					"catalogId": {
+						"type": "string",
+						"minLength": 1,
+						"pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+					},
+					"states": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"minLength": 1,
+							"pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+						},
+						"minItems": 1,
+						"uniqueItems": true
+					},
+					"platforms": {
+						"type": "object",
+						"minProperties": 1,
+						"propertyNames": {
+							"type": "string",
+							"minLength": 1,
+							"pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+						},
+						"additionalProperties": {
+							"type": "object",
+							"properties": {
+								"pattern": {
+									"type": "string",
+									"minLength": 1,
+									"pattern": "\\S"
+								},
+								"min": {
+									"type": "integer",
+									"minimum": 0
+								},
+								"max": {
+									"type": "integer",
+									"minimum": 0
+								},
+								"forbid": {
+									"type": "array",
+									"items": {
+										"type": "string",
+										"minLength": 1,
+										"pattern": "\\S"
+									},
+									"minItems": 0,
+									"uniqueItems": true
+								},
+								"files": {
+									"type": "array",
+									"items": {
+										"type": "string",
+										"minLength": 1,
+										"pattern": "^(?!/|[A-Za-z]:|.*(?:^|/)\\.\\.(?:/|$)|.*\\\\)(?!.*//).+$"
+									},
+									"minItems": 1,
+									"uniqueItems": true
+								}
+							},
+							"required": ["pattern"],
+							"additionalProperties": false
+						}
+					}
+				},
+				"required": ["id", "states", "platforms"],
+				"additionalProperties": false,
+				"anyOf": [
+					{
+						"required": ["commandId"]
+					},
+					{
+						"required": ["catalogId"]
+					}
+				]
+			},
+			"minItems": 1,
+			"uniqueItems": true
+		},
+		"interactions": {
+			"type": "array",
+			"items": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"minLength": 1,
+						"pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+					},
+					"platform": {
+						"type": "string",
+						"minLength": 1,
+						"pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+					},
+					"files": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"minLength": 1,
+							"pattern": "^(?!/|[A-Za-z]:|.*(?:^|/)\\.\\.(?:/|$)|.*\\\\)(?!.*//).+$"
+						},
+						"minItems": 1,
+						"uniqueItems": true
+					},
+					"kind": {
+						"type": "string",
+						"enum": ["swift-button", "require", "forbid"]
+					},
+					"pattern": {
+						"type": "string",
+						"minLength": 1,
+						"pattern": "\\S"
+					},
+					"expect": {
+						"type": "string",
+						"minLength": 1,
+						"pattern": "\\S"
+					},
+					"message": {
+						"type": "string",
+						"minLength": 1,
+						"pattern": "\\S"
+					},
+					"severity": {
+						"type": "string",
+						"enum": ["warning", "error"]
+					}
+				},
+				"required": ["id", "platform", "kind"],
+				"additionalProperties": false,
+				"allOf": [
+					{
+						"if": {
+							"properties": {
+								"kind": {
+									"enum": ["require", "forbid"]
+								}
+							}
+						},
+						"then": {
+							"required": ["pattern"]
+						}
+					},
+					{
+						"if": {
+							"properties": {
+								"kind": {
+									"const": "require"
+								}
+							}
+						},
+						"then": {
+							"required": ["expect"]
+						}
+					}
+				]
+			},
+			"minItems": 0,
+			"uniqueItems": true
+		},
+		"pipelines": {
+			"type": "array",
+			"items": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"minLength": 1,
+						"pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+					},
+					"platform": {
+						"type": "string",
+						"minLength": 1,
+						"pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+					},
+					"shared": {
+						"type": "string",
+						"minLength": 1,
+						"pattern": "\\S"
+					},
+					"consumers": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"minLength": 1,
+							"pattern": "^(?!/|[A-Za-z]:|.*(?:^|/)\\.\\.(?:/|$)|.*\\\\)(?!.*//).+$"
+						},
+						"minItems": 2,
+						"uniqueItems": true
+					}
+				},
+				"required": ["id", "platform", "shared", "consumers"],
+				"additionalProperties": false
+			},
+			"minItems": 0,
+			"uniqueItems": true
+		},
+		"mutationPatterns": {
+			"type": "array",
+			"items": {
+				"type": "string",
+				"minLength": 1,
+				"pattern": "\\S"
+			},
+			"minItems": 1,
+			"uniqueItems": true
+		}
+	},
+	"required": ["contracts", "interactions"],
+	"additionalProperties": false
+}
