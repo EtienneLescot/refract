@@ -1,5 +1,8 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync, renameSync, existsSync } from "node:fs";
+import { join } from "node:path";
+import { randomUUID } from "node:crypto";
+import { setTimeout as delay } from "node:timers/promises";
 
 const {
 	REFRACT_STATE_FILE: file,
@@ -36,19 +39,22 @@ if (platform === "android" && /^emulator-\d+$/.test(device)) {
 		{ stdio: "inherit" },
 	);
 } else if (platform === "ios" && /^[\da-f-]{36}$/i.test(device)) {
-	execFileSync(
-		"xcrun",
-		[
-			"simctl",
-			"launch",
-			"--terminate-running-process",
-			device,
-			bundle,
-			city,
-			String(degrees),
-		],
-		{ stdio: "inherit" },
-	);
+	const folder = process.env.SAMPLE_DOCUMENTS;
+	if (!folder)
+		throw new Error(
+			"Use run.sh to start the sample and resolve the app container.",
+		);
+	const token = randomUUID();
+	const temp = join(folder, "new.json");
+	const ready = join(folder, "ready.txt");
+	writeFileSync(temp, JSON.stringify({ city, degrees, token }));
+	renameSync(temp, join(folder, "request.json"));
+	const limit = Date.now() + 35000;
+	while (!existsSync(ready) || readFileSync(ready, "utf8") !== token) {
+		if (Date.now() > limit)
+			throw new Error(`The UIKit scene did not acknowledge ${city}`);
+		await delay(80);
+	}
 } else
 	throw new Error(
 		"Specify a disposable Android emulator or iOS Simulator for this example",

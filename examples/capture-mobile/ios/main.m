@@ -33,9 +33,9 @@ static UILabel *Label(NSString *text, CGFloat size, UIFontWeight weight) {
     UIViewController *screen = [[UIViewController alloc] init];
     screen.view.backgroundColor = Background(degrees);
     UILabel *caption = Label(@"Refract · test fixture", 17, UIFontWeightMedium);
-    UIStackView *stack = [[UIStackView alloc] initWithArrangedSubviews:@[
-        caption, Label(city, 44, UIFontWeightSemibold), Label(reading, 108, UIFontWeightBold)
-    ]];
+    UILabel *place = Label(city, 44, UIFontWeightSemibold);
+    UILabel *value = Label(reading, 108, UIFontWeightBold);
+    UIStackView *stack = [[UIStackView alloc] initWithArrangedSubviews:@[caption, place, value]];
     stack.axis = UILayoutConstraintAxisVertical;
     stack.spacing = 6;
     [stack setCustomSpacing:28 afterView:caption];
@@ -51,6 +51,32 @@ static UILabel *Label(NSString *text, CGFloat size, UIFontWeight weight) {
     self.window = [[UIWindow alloc] initWithWindowScene:(UIWindowScene *)scene];
     self.window.rootViewController = screen;
     [self.window makeKeyAndVisible];
+    if (![args containsObject:@"refract-watch"]) return;
+
+    // Simulator fixture only. The runner drops a fresh request in this app's
+    // own data container and waits for an acknowledgement from the main queue.
+    UIApplication.sharedApplication.idleTimerDisabled = YES;
+    NSString *folder = [NSHomeDirectory() stringByAppendingPathComponent:@"Documents"];
+    NSString *input = [folder stringByAppendingPathComponent:@"request.json"];
+    NSString *output = [folder stringByAppendingPathComponent:@"ready.txt"];
+    __block NSString *previous = @"";
+    [NSTimer scheduledTimerWithTimeInterval:0.1 repeats:YES block:^(NSTimer *timer) {
+        if (scene.activationState != UISceneActivationStateForegroundActive) return;
+        NSData *bytes = [NSData dataWithContentsOfFile:input];
+        if (!bytes) return;
+        NSDictionary *request = [NSJSONSerialization JSONObjectWithData:bytes options:0 error:nil];
+        NSString *token = request[@"token"];
+        if (!token || [token isEqualToString:previous]) return;
+        previous = token;
+        NSInteger temperature = [request[@"degrees"] integerValue];
+        place.text = request[@"city"];
+        value.text = [NSString stringWithFormat:@"%ld°C", (long)temperature];
+        screen.view.backgroundColor = Background(temperature);
+        [screen.view layoutIfNeeded];
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [token writeToFile:output atomically:YES encoding:NSUTF8StringEncoding error:nil];
+        });
+    }];
 }
 @end
 

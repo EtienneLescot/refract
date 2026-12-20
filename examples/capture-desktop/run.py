@@ -53,47 +53,68 @@ def serve(root, states, platform, out, session):
     process = subprocess.Popen(command, env=env)
     prepared = set()
     cleaned = set()
-    try:
-        deadline = time.monotonic() + 180
-        while process.poll() is None:
-            if time.monotonic() >= deadline:
-                raise TimeoutError("Refract did not finish in three minutes")
-            root.update()
-            for path in session.glob("*.request"):
-                item = json.loads(path.read_text(encoding="utf-8"))
-                path.unlink()
-                key = item["id"]
-                if key not in states:
-                    raise ValueError(f"Unknown state {key}")
-                print(f"{item['action']} {key}", file=sys.stderr, flush=True)
-                target = 0
-                if item["action"] == "prepare" and item["state"] == states[key]:
-                    show(root, item["state"]["preconditions"])
-                    root.update_idletasks()
-                    root.deiconify()
-                    root.lift()
-                    root.update()
-                    ready = time.monotonic() + 2
-                    while not root.winfo_viewable() and time.monotonic() < ready:
-                        time.sleep(0.01)
-                        root.update()
-                    target = window_handle(root)
-                    if not root.winfo_viewable() or not target:
-                        raise RuntimeError(f"No visible test window for {key}")
-                    prepared.add(key)
-                elif item["action"] == "cleanup":
-                    root.withdraw()
-                    for child in root.winfo_children():
-                        child.destroy()
-                    root.update()
-                    cleaned.add(key)
-                else:
-                    raise ValueError(f"Unexpected hook or state payload for {key}")
+    deadline = time.monotonic() + 180
+    failures = []
 
-                reply = path.with_suffix(".writing")
-                reply.write_text(str(target), encoding="ascii")
-                reply.replace(path.with_suffix(".reply"))
-            time.sleep(0.015)
+    def fail(_kind, error, _trace):
+        failures.append(error)
+        root.quit()
+
+    def reply(path, target):
+        pending = path.with_suffix(".writing")
+        pending.write_text(str(target), encoding="ascii")
+        pending.replace(path.with_suffix(".reply"))
+        root.after(15, poll)
+
+    def mapped(path, key, until):
+        if not root.winfo_viewable():
+            if time.monotonic() >= until:
+                raise RuntimeError(f"No visible test window for {key}")
+            root.after(15, mapped, path, key, until)
+            return
+        target = window_handle(root)
+        if not target:
+            raise RuntimeError(f"No window handle for {key}")
+        prepared.add(key)
+        reply(path, target)
+
+    def poll():
+        if process.poll() is not None:
+            root.quit()
+            return
+        if time.monotonic() >= deadline:
+            raise TimeoutError("Refract did not finish in three minutes")
+        path = next(session.glob("*.request"), None)
+        if not path:
+            root.after(15, poll)
+            return
+        item = json.loads(path.read_text(encoding="utf-8"))
+        path.unlink()
+        key = item["id"]
+        if key not in states:
+            raise ValueError(f"Unknown state {key}")
+        print(f"{item['action']} {key}", file=sys.stderr, flush=True)
+        if item["action"] == "prepare" and item["state"] == states[key]:
+            show(root, item["state"]["preconditions"])
+            root.deiconify()
+            root.lift()
+            root.after(30, mapped, path, key, time.monotonic() + 2)
+        elif item["action"] == "cleanup":
+            root.withdraw()
+            for child in root.winfo_children():
+                child.destroy()
+            cleaned.add(key)
+            reply(path, 0)
+        else:
+            raise ValueError(f"Unexpected hook or state payload for {key}")
+
+    try:
+        # Keep the native message loop responsive while PrintWindow paints the HWND.
+        root.report_callback_exception = fail
+        root.after(0, poll)
+        root.mainloop()
+        if failures:
+            raise failures[0]
         if process.returncode:
             raise SystemExit(process.returncode)
         if prepared != states.keys() or cleaned != states.keys():
