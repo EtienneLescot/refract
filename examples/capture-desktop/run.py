@@ -2,6 +2,7 @@
 
 import argparse
 import ctypes
+import faulthandler
 import json
 import os
 from pathlib import Path
@@ -64,6 +65,7 @@ def serve(root, states, platform, out, session):
                 key = item["id"]
                 if key not in states:
                     raise ValueError(f"Unknown state {key}")
+                print(f"{item['action']} {key}", file=sys.stderr, flush=True)
                 target = 0
                 if item["action"] == "prepare" and item["state"] == states[key]:
                     show(root, item["state"]["preconditions"])
@@ -149,6 +151,8 @@ def main():
     if platform == "windows":
         ctypes.windll.user32.SetProcessDPIAware()
 
+    if os.getenv("GITHUB_ACTIONS"):
+        faulthandler.dump_traceback_later(75, repeat=True)
     root = tk.Tk()
     try:
         root.withdraw()

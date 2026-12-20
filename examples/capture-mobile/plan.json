@@ -17,6 +17,8 @@
 	"states": [
 		{
 			"id": "oslo",
+			"group": "Cold",
+			"surface": "Oslo · 1°C",
 			"preconditions": {
 				"city": "Oslo",
 				"degrees": 1
@@ -24,6 +26,8 @@
 		},
 		{
 			"id": "lima",
+			"group": "Mild",
+			"surface": "Lima · 19°C",
 			"preconditions": {
 				"city": "Lima",
 				"degrees": 19
@@ -31,6 +35,8 @@
 		},
 		{
 			"id": "cairo",
+			"group": "Warm",
+			"surface": "Cairo · 27°C",
 			"preconditions": {
 				"city": "Cairo",
 				"degrees": 27
@@ -38,6 +44,8 @@
 		},
 		{
 			"id": "tokyo",
+			"group": "Mild",
+			"surface": "Tokyo · 15°C",
 			"preconditions": {
 				"city": "Tokyo",
 				"degrees": 15
@@ -45,6 +53,8 @@
 		},
 		{
 			"id": "reykjavik",
+			"group": "Cold",
+			"surface": "Reykjavik · 4°C",
 			"preconditions": {
 				"city": "Reykjavik",
 				"degrees": 4
@@ -52,6 +62,8 @@
 		},
 		{
 			"id": "dakar",
+			"group": "Warm",
+			"surface": "Dakar · 30°C",
 			"preconditions": {
 				"city": "Dakar",
 				"degrees": 30
@@ -59,6 +71,8 @@
 		},
 		{
 			"id": "london",
+			"group": "Mild",
+			"surface": "London · 11°C",
 			"preconditions": {
 				"city": "London",
 				"degrees": 11
@@ -66,6 +80,8 @@
 		},
 		{
 			"id": "tromso",
+			"group": "Cold",
+			"surface": "Tromso · 2°C",
 			"preconditions": {
 				"city": "Tromso",
 				"degrees": 2
@@ -73,6 +89,8 @@
 		},
 		{
 			"id": "athens",
+			"group": "Warm",
+			"surface": "Athens · 23°C",
 			"preconditions": {
 				"city": "Athens",
 				"degrees": 23
@@ -80,6 +98,8 @@
 		},
 		{
 			"id": "paris",
+			"group": "Mild",
+			"surface": "Paris · 18°C",
 			"preconditions": {
 				"city": "Paris",
 				"degrees": 18

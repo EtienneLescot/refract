@@ -33,6 +33,14 @@
 					},
 					"preconditions": {
 						"type": "object"
+					},
+					"group": {
+						"type": "string",
+						"minLength": 1
+					},
+					"surface": {
+						"type": "string",
+						"minLength": 1
 					}
 				},
 				"required": ["id"]

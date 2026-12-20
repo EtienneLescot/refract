@@ -188,7 +188,15 @@ export async function capture(request: CaptureRequest) {
 				status: "planned",
 				file: `${platform}/${state.id}.png`,
 			});
-		else results.push(await captureOne(plan, state));
+		else {
+			const { group, surface } = state;
+			results.push({
+				...(await captureOne(plan, state)),
+				...(typeof group === "string" && typeof surface === "string"
+					? { group, surface }
+					: {}),
+			});
+		}
 	}
 	const summary = {
 		version: 1,

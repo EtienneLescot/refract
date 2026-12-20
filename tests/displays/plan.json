@@ -1,0 +1,18 @@
+{
+	"$schema": "../../schema/capture-plan.schema.json",
+	"platforms": {
+		"macos": {
+			"driver": "macos",
+			"settleMs": 600
+		},
+		"wayland": {
+			"driver": "wayland",
+			"settleMs": 600
+		}
+	},
+	"states": [
+		{
+			"id": "surface"
+		}
+	]
+}

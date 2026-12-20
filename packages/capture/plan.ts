@@ -5,6 +5,8 @@ import type { CaptureSettings } from "../model.js";
 
 interface Scene {
 	id: string;
+	group?: string;
+	surface?: string;
 	preconditions?: Record<string, unknown>;
 }
 interface Standalone {

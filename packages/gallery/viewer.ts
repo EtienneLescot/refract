@@ -71,6 +71,10 @@ export function startViewer() {
 	const details = get("details");
 	const prev = get<HTMLButtonElement>("prev");
 	const next = get<HTMLButtonElement>("next");
+	const single = report.stages.length === 1;
+	get("toolbar").hidden = single;
+	if (!single && !report.stages.includes("before"))
+		get("pair").textContent = "Reference / After";
 	stage.value = "after";
 	let paired = false;
 	let selected = 0;
@@ -123,7 +127,7 @@ export function startViewer() {
 		if (!state) return;
 		get("all").setAttribute("aria-pressed", String(!paired));
 		get("pair").setAttribute("aria-pressed", String(paired));
-		stage.hidden = paired;
+		stage.hidden = paired || single;
 		platform.hidden = !paired;
 		cards.replaceChildren();
 		details.replaceChildren();

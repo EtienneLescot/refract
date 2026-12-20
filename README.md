@@ -1,6 +1,6 @@
 # Refract
 
-**One product. Native on every platform.**
+*One spec, refracted into pure native apps.*
 
 Refract helps teams check that features, interactions, and visual design stay
 consistent across apps while respecting each platform’s conventions.

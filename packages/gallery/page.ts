@@ -60,7 +60,7 @@ const shell = `<!doctype html>
         <h1 id="title"></h1>
         <code id="stateId"></code>
       </div>
-      <div class="row toolbar">
+      <div id="toolbar" class="row toolbar">
         <div class="switch" role="group" aria-label="Comparison mode">
           <button id="all" aria-pressed="true">All platforms</button>
           <button id="pair" aria-pressed="false">Before / After</button>

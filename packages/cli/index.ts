@@ -9,7 +9,7 @@ import { context } from "./context.js";
 import { initProject } from "./init.js";
 import { loadProject, packageRoot } from "./load.js";
 
-const help = `Refract · One product. Native on every platform.
+const help = `Refract · One spec, refracted into pure native apps.
 
   parity init
   parity check [contracts|architecture|interactions] [--strict] [--platform <os>] [--baseline <config>]
@@ -17,7 +17,7 @@ const help = `Refract · One product. Native on every platform.
   parity audit [--strict] [--baseline <config>]
   parity diff-core --matrix <file|dir> --cand <cmd> [--ref <cmd>] [--tolerance <n>] [--timeout <ms>]
   parity capture --platform <id> --out <dir> [--plan <file>] [--states <ids>] [--target <id>] [--timeout <ms>] [--dry-run]
-  parity gallery --before <dir> --after <dir> --out <dir> [--reference <dir>]
+  parity gallery [--before <dir>] --after <dir> --out <dir> [--reference <dir>]
 
 All commands accept --root <dir> and --json. Paths are relative to the project root.
 Use --help or --version. Exit 0 for success, 1 for findings, 2 for a usage or harness error.`;
@@ -202,7 +202,7 @@ async function main() {
 				: undefined;
 			const out = file(required("out", v.out));
 			const result = generateGallery({
-				before: file(required("before", v.before)),
+				before: v.before ? file(v.before) : undefined,
 				after: file(required("after", v.after)),
 				out,
 				reference: v.reference ? file(v.reference) : undefined,

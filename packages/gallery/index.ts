@@ -14,7 +14,7 @@ import { writePage } from "./page.js";
 
 type State = { id: string; group: string; surface: string };
 type Options = {
-	before: string;
+	before?: string;
 	after: string;
 	out: string;
 	reference?: string;
@@ -110,11 +110,54 @@ function isPng(file: string) {
 	}
 }
 
+// Failed standalone captures leave a report without a PNG. Keep those states visible.
+function captureRows(
+	root: string,
+	platform: string,
+	ids: Set<string>,
+	platforms: Set<string>,
+	meta: Map<string, State>,
+) {
+	const failed = new Set<string>();
+	const file = join(root, platform, "_capture.json");
+	if (!existsSync(file)) return failed;
+	const report = JSON.parse(readFileSync(file, "utf8"));
+	if (
+		report?.version !== 1 ||
+		report.platform !== platform ||
+		!Array.isArray(report.results)
+	)
+		throw new Error(`Invalid capture report ${file}`);
+	platforms.add(platform);
+	for (const row of report.results) {
+		if (
+			!row ||
+			typeof row.stateId !== "string" ||
+			!["captured", "harness"].includes(row.status)
+		)
+			throw new Error(`Invalid capture row in ${file}`);
+		ids.add(row.stateId);
+		if (row.status === "harness") failed.add(row.stateId);
+		if (
+			!meta.has(row.stateId) &&
+			typeof row.group === "string" &&
+			typeof row.surface === "string"
+		)
+			meta.set(row.stateId, {
+				id: row.stateId,
+				group: row.group,
+				surface: row.surface,
+			});
+	}
+	return failed;
+}
+
 function scan(
 	root: string,
 	shared: boolean,
 	ids: Set<string>,
 	platforms: Set<string>,
+	meta: Map<string, State>,
 ) {
 	const captures = new Map<string, string>();
 	function add(platform: string, filename: string) {
@@ -130,10 +173,12 @@ function scan(
 	for (const item of readdirSync(root, { withFileTypes: true })) {
 		if (shared && item.isFile()) add("", item.name);
 		if (!item.isDirectory() || item.name.startsWith(".")) continue;
+		const failed = captureRows(root, item.name, ids, platforms, meta);
 		for (const image of readdirSync(join(root, item.name), {
 			withFileTypes: true,
 		})) {
-			if (image.isFile()) add(item.name, image.name);
+			if (image.isFile() && !failed.has(image.name.slice(0, -4)))
+				add(item.name, image.name);
 		}
 	}
 	return captures;
@@ -144,14 +189,17 @@ export function generateGallery(options: Options) {
 	const declared = new Map(options.states?.map((state) => [state.id, state]));
 	const ids = new Set(declared.keys());
 	const platforms = new Set(options.platforms);
-	const stages: Stage[] = reference
-		? ["reference", "before", "after"]
-		: ["before", "after"];
+	const stages: Stage[] = ["after"];
+	if (options.before) stages.unshift("before");
+	if (reference) stages.unshift("reference");
 	const album = new Map<Stage, Map<string, string>>();
 	for (const stage of stages) {
 		const root = options[stage];
 		if (root)
-			album.set(stage, scan(root, stage === "reference", ids, platforms));
+			album.set(
+				stage,
+				scan(root, stage === "reference", ids, platforms, declared),
+			);
 	}
 	if (!ids.size || !platforms.size) {
 		throw new Error(
