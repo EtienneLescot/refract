@@ -16,6 +16,11 @@ Pick the starting point that matches your setup.
   JSON and YAML are supported. The [schema](../schema/capture-plan.schema.json)
   reuses the same driver settings as a full project.
 
+The [native workflow](../.github/workflows/capture.yml) packages two examples
+in `offline-galleries`. Each includes `index.html`, `_report.json` and `images/`.
+Share the HTML file on its own for visual review. Keep the directory together
+for an agent that resolves the paths in the report.
+
 ## Take a first screenshot
 
 On an isolated test session, open an application at a known state. Save the

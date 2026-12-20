@@ -158,23 +158,31 @@ jobs:
         with:
           pattern: sample-desktop-*
           merge-multiple: true
-          path: artifacts/desktop
+          path: review/desktop/images
       - uses: actions/download-artifact@v8
         with:
           pattern: sample-mobile-*
           merge-multiple: true
-          path: artifacts/mobile
+          path: review/mobile/images
       - name: Pair all ten states on both clients in each offline gallery
         run: |
           for sample in desktop mobile; do
-            node dist/packages/cli/index.js gallery --after "artifacts/$sample" --out "review/$sample"
+            node dist/packages/cli/index.js gallery --after "review/$sample/images" --out "review/$sample"
             node -e '
               const assert = require("node:assert/strict")
-              const {summary, platforms} = require("./review/" + process.argv[1] + "/_report.json")
+              const fs = require("node:fs")
+              const dir = "./review/" + process.argv[1]
+              const {summary, platforms, states} = require(dir + "/_report.json")
               assert.equal(platforms.length, 2)
               assert.equal(summary.states, 10)
               assert.equal(summary.images, 20)
               assert.equal(summary.missing, 0)
+              for (const {comparisons} of states) {
+                for (const {files} of comparisons) {
+                  assert.ok(files.after.startsWith("images/"))
+                  assert.ok(fs.statSync(dir + "/" + files.after).isFile())
+                }
+              }
             ' "$sample"
           done
       - uses: actions/upload-artifact@v7
