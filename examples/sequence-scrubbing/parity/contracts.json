@@ -1,0 +1,25 @@
+{
+	"$schema": "../../../schema/contracts.schema.json",
+	"contracts": [
+		{
+			"id": "play-toggle-action",
+			"commandId": "play_toggle",
+			"states": ["timeline_idle"],
+			"platforms": {
+				"macos": {
+					"pattern": "dispatch\\(\\.playToggle\\)",
+					"files": ["native/macos/TimelineScrubber.swift"],
+					"min": 1,
+					"max": 1
+				},
+				"windows": {
+					"pattern": "dispatch_play_toggle\\(\\)",
+					"files": ["native/windows/timeline_scrubber.rs"],
+					"min": 1,
+					"max": 1
+				}
+			}
+		}
+	],
+	"interactions": []
+}

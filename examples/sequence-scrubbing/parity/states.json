@@ -1,0 +1,29 @@
+{
+	"$schema": "../../../schema/states.schema.json",
+	"states": [
+		{
+			"id": "timeline_idle",
+			"group": "Timeline",
+			"surface": "Timeline ready with Play control",
+			"priority": "P0",
+			"gate": "smoke-core",
+			"watchPaths": ["native/**"],
+			"preconditions": {
+				"clipLoaded": true,
+				"playing": false
+			},
+			"requiredControls": [
+				{
+					"id": "play_toggle",
+					"cardinality": 1,
+					"labels": {
+						"en": "Play"
+					}
+				}
+			],
+			"visibilityRules": [],
+			"platformExceptions": [],
+			"rubric": ["smooth-scrub"]
+		}
+	]
+}

@@ -1,0 +1,24 @@
+{
+	"stateId": "playback_pause_resume",
+	"platform": "macos",
+	"ffprobe": {
+		"codec": "h264",
+		"fps": 12,
+		"duration": 0.833,
+		"width": 160,
+		"height": 120,
+		"audioCodec": null,
+		"hasAudio": false,
+		"pixelFormat": "yuv420p"
+	},
+	"frozenFrameRuns": [],
+	"frameDeltas": [
+		0.014831, 0.018545, 0.016755, 0.018859, 0.022922, 0.019488, 0.019995,
+		0.024372, 0.020508
+	],
+	"monotonicTimecode": true,
+	"decodeExitCode": 0,
+	"hasAudio": false,
+	"totalFrames": 10,
+	"bytes": 10301
+}

@@ -122,6 +122,11 @@
 					"type": "string",
 					"minLength": 1,
 					"pattern": "^(?!/|[A-Za-z]:|.*(?:^|/)\\.\\.(?:/|$)|.*\\\\)(?!.*//).+$"
+				},
+				"sequences": {
+					"type": "string",
+					"minLength": 1,
+					"pattern": "^(?!/|[A-Za-z]:|.*(?:^|/)\\.\\.(?:/|$)|.*\\\\)(?!.*//).+$"
 				}
 			},
 			"required": ["states", "contracts", "rubric", "invariants"],
@@ -226,6 +231,9 @@
 					"$ref": "#/definitions/argv"
 				},
 				"command": {
+					"$ref": "#/definitions/argv"
+				},
+				"sequenceCommand": {
 					"$ref": "#/definitions/argv"
 				},
 				"cleanup": {

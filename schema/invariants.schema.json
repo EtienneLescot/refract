@@ -74,6 +74,24 @@
 						},
 						"minItems": 0,
 						"uniqueItems": true
+					},
+					"priority": {
+						"type": "string",
+						"enum": ["P0", "P1", "P2", "P3"]
+					},
+					"gate": {
+						"type": "string",
+						"enum": ["smoke-core", "release-blocker", "core", "advisory"]
+					},
+					"watchPaths": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"minLength": 1,
+							"pattern": "^(?!/|[A-Za-z]:|.*(?:^|/)\\.\\.(?:/|$)|.*\\\\)(?!.*//).+$"
+						},
+						"minItems": 0,
+						"uniqueItems": true
 					}
 				},
 				"required": [

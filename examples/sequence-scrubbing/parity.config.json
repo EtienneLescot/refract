@@ -1,0 +1,29 @@
+{
+	"$schema": "../../schema/parity.config.schema.json",
+	"name": "Timeline scrubber",
+	"platforms": {
+		"macos": {
+			"lang": "swift",
+			"root": "native/macos",
+			"capture": {
+				"driver": "command",
+				"command": ["node", "capture-sequence.mjs"]
+			}
+		},
+		"windows": {
+			"lang": "rust-win32",
+			"root": "native/windows",
+			"capture": {
+				"driver": "command",
+				"command": ["node", "capture-sequence.mjs"]
+			}
+		}
+	},
+	"ssot": {
+		"states": "parity/states.json",
+		"sequences": "parity/sequences.json",
+		"contracts": "parity/contracts.json",
+		"rubric": "parity/rubric.json",
+		"invariants": "parity/invariants.yaml"
+	}
+}

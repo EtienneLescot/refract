@@ -1,17 +1,21 @@
-import { realpathSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { loadProject, localFile, readDocument } from "../cli/load.js";
-import type { CaptureSettings } from "../model.js";
+import type { CaptureSettings, Sequence } from "../model.js";
 
-interface Scene {
+export interface Scene {
 	id: string;
 	group?: string;
 	surface?: string;
 	preconditions?: Record<string, unknown>;
 }
+export type PlanTarget =
+	{ kind: "state"; item: Scene } | { kind: "sequence"; item: Sequence };
+
 interface Standalone {
 	platforms: Record<string, CaptureSettings>;
-	states: Scene[];
+	states?: Scene[];
+	sequences?: Sequence[];
 }
 export interface CaptureRequest {
 	root: string;
@@ -22,14 +26,39 @@ export interface CaptureRequest {
 	states?: string;
 	timeout?: number;
 	dryRun?: boolean;
+	sequences?: boolean;
+	sequencesFile?: string;
+	onlySequences?: boolean;
+	binarySha256?: string;
 }
 
-function readPlan(root: string, platform: string, path?: string) {
-	if (path) {
-		const plan = readDocument<Standalone>(resolve(root, path), "capture-plan");
+function readPlan(
+	root: string,
+	platform: string,
+	request: CaptureRequest,
+): {
+	config: CaptureSettings;
+	states: Scene[];
+	sequences: Sequence[];
+} {
+	if (request.plan) {
+		const plan = readDocument<Standalone>(
+			resolve(root, request.plan),
+			"capture-plan",
+		);
 		if (!Object.hasOwn(plan.platforms, platform))
 			throw new Error(`Unknown platform '${platform}'`);
-		return { config: plan.platforms[platform], states: plan.states };
+		const sequences = request.sequencesFile
+			? readDocument<{ sequences: Sequence[] }>(
+					localFile(root, request.sequencesFile),
+					"sequences",
+				).sequences
+			: (plan.sequences ?? []);
+		return {
+			config: plan.platforms[platform],
+			states: plan.states ?? [],
+			sequences,
+		};
 	}
 	const project = loadProject(root);
 	if (!Object.hasOwn(project.config.platforms, platform))
@@ -41,7 +70,22 @@ function readPlan(root: string, platform: string, path?: string) {
 		typeof setting === "string"
 			? { driver: "command", command: [localFile(root, setting)] }
 			: setting;
-	return { config, states: project.states };
+	let sequences = project.sequences ?? [];
+	if (request.sequencesFile) {
+		sequences = readDocument<{ sequences: Sequence[] }>(
+			localFile(root, request.sequencesFile),
+			"sequences",
+		).sequences;
+	} else if (!sequences.length && request.sequences) {
+		const fallback = join(root, "parity", "sequences.json");
+		if (existsSync(fallback)) {
+			sequences = readDocument<{ sequences: Sequence[] }>(
+				fallback,
+				"sequences",
+			).sequences;
+		}
+	}
+	return { config, states: project.states, sequences };
 }
 
 // Prevent collisions and special device names even for artifacts shared across OSes.
@@ -53,33 +97,51 @@ function portableId(id: string) {
 		throw new Error(`Unsafe capture name '${id}'`);
 }
 
-function select(states: Scene[], filter?: string): Scene[] {
+function select(targets: PlanTarget[], filter?: string): PlanTarget[] {
 	const keys = new Set<string>();
-	for (const { id } of states) {
-		portableId(id);
-		if (keys.has(id.toLowerCase()))
-			throw new Error(`Duplicate or case-colliding state '${id}'`);
-		keys.add(id.toLowerCase());
+	for (const { item } of targets) {
+		portableId(item.id);
+		if (keys.has(item.id.toLowerCase()))
+			throw new Error(`Duplicate or case-colliding state '${item.id}'`);
+		keys.add(item.id.toLowerCase());
 	}
-	if (filter === undefined) return states;
+	if (filter === undefined) return targets;
 	const ids = new Set<string>();
 	for (const raw of filter.split(",")) {
 		const token = raw.trim();
-		const matches = states.filter(({ id }) =>
-			token.endsWith("*") ? id.startsWith(token.slice(0, -1)) : id === token,
+		const matches = targets.filter(({ item }) =>
+			token.endsWith("*")
+				? item.id.startsWith(token.slice(0, -1))
+				: item.id === token,
 		);
 		if (!matches.length) throw new Error(`No state matches '${token}'`);
-		for (const state of matches) ids.add(state.id);
+		for (const match of matches) ids.add(match.item.id);
 	}
-	return states.filter((s) => ids.has(s.id));
+	return targets.filter((t) => ids.has(t.item.id));
 }
 
 export function resolvePlan(request: CaptureRequest) {
 	const { platform } = request;
 	const root = realpathSync(request.root);
-	const { config, states } = readPlan(root, platform, request.plan);
+	const { config, states, sequences } = readPlan(root, platform, request);
 	portableId(platform);
-	const selected = select(states, request.states);
+	const includeSequences =
+		Boolean(request.sequences) ||
+		Boolean(request.sequencesFile) ||
+		Boolean(request.onlySequences) ||
+		(states.length === 0 && sequences.length > 0);
+	const targets: PlanTarget[] = [];
+	if (!request.onlySequences) {
+		for (const item of states) targets.push({ kind: "state", item });
+	}
+	if (includeSequences) {
+		for (const item of sequences) {
+			if (!item.platforms || item.platforms.includes(platform)) {
+				targets.push({ kind: "sequence", item });
+			}
+		}
+	}
+	const selected = select(targets, request.states);
 	const timeout = request.timeout ?? config.timeoutMs ?? 30000;
 	if (!Number.isInteger(timeout) || timeout < 1 || timeout > 3600000)
 		throw new Error("Timeout must be an integer from 1 to 3600000 ms");
@@ -104,6 +166,7 @@ export function resolvePlan(request: CaptureRequest) {
 		target,
 		out,
 		dir: join(out, platform),
+		binarySha256: request.binarySha256,
 	};
 }
 export type Plan = ReturnType<typeof resolvePlan>;

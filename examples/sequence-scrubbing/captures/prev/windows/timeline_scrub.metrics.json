@@ -1,0 +1,24 @@
+{
+	"stateId": "timeline_scrub",
+	"platform": "windows",
+	"ffprobe": {
+		"codec": "h264",
+		"fps": 12,
+		"duration": 0.833,
+		"width": 160,
+		"height": 120,
+		"audioCodec": null,
+		"hasAudio": false,
+		"pixelFormat": "yuv420p"
+	},
+	"frozenFrameRuns": [],
+	"frameDeltas": [
+		0.014718, 0.01859, 0.016903, 0.018801, 0.023057, 0.019435, 0.020109,
+		0.024208, 0.020559
+	],
+	"monotonicTimecode": true,
+	"decodeExitCode": 0,
+	"hasAudio": false,
+	"totalFrames": 10,
+	"bytes": 10141
+}

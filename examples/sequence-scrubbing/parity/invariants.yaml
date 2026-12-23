@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schema/invariants.schema.json
+invariants:
+  - id: play-toggle-present
+    domain: timeline
+    description: Play toggle control must dispatch play_toggle in both desktop clients.
+    priority: P0
+    gate: smoke-core
+    states: [timeline_idle]
+    files:
+      [native/macos/TimelineScrubber.swift, native/windows/timeline_scrubber.rs]
+    checks:
+      - { kind: contract, id: play-toggle-action }
+  - id: scrub-smoothness
+    domain: timeline
+    description: Timeline scrubbing updates the preview continuously with monotonic timestamps.
+    priority: P1
+    gate: core
+    states: [timeline_scrub]
+    watchPaths: [native/*/Timeline*, native/*/timeline*]
+    files:
+      [native/macos/TimelineScrubber.swift, native/windows/timeline_scrubber.rs]
+    checks:
+      - { kind: contract, id: play-toggle-action }

@@ -1,0 +1,76 @@
+{
+	"$schema": "http://json-schema.org/draft-07/schema#",
+	"title": "Refract gate waivers",
+	"oneOf": [
+		{
+			"type": "array",
+			"items": { "$ref": "#/definitions/waiver" }
+		},
+		{
+			"type": "object",
+			"properties": {
+				"$schema": {
+					"type": "string",
+					"minLength": 1,
+					"pattern": "\\S"
+				},
+				"waivers": {
+					"type": "array",
+					"items": { "$ref": "#/definitions/waiver" }
+				}
+			},
+			"required": ["waivers"],
+			"additionalProperties": false
+		}
+	],
+	"definitions": {
+		"waiver": {
+			"type": "object",
+			"properties": {
+				"id": {
+					"type": "string",
+					"minLength": 1,
+					"pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+				},
+				"scenarioId": {
+					"type": "string",
+					"minLength": 1,
+					"pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+				},
+				"stateId": {
+					"type": "string",
+					"minLength": 1,
+					"pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+				},
+				"platform": {
+					"type": "string",
+					"minLength": 1,
+					"pattern": "^(\\*|[a-zA-Z0-9][a-zA-Z0-9._-]*)$"
+				},
+				"reason": {
+					"type": "string",
+					"minLength": 1,
+					"pattern": "\\S"
+				},
+				"approvedBy": {
+					"type": "string",
+					"minLength": 1,
+					"pattern": "\\S"
+				},
+				"signature": {
+					"type": "string",
+					"minLength": 1,
+					"pattern": "\\S"
+				},
+				"expiresAt": {
+					"type": "string",
+					"minLength": 1,
+					"pattern": "\\S"
+				}
+			},
+			"required": ["platform", "reason", "approvedBy", "signature"],
+			"anyOf": [{ "required": ["scenarioId"] }, { "required": ["stateId"] }],
+			"additionalProperties": false
+		}
+	}
+}

@@ -4,6 +4,7 @@ import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { diffCore } from "../diff-core/index.js";
 import { generateGallery } from "../gallery/index.js";
+import { runGate } from "../gate/index.js";
 import { check } from "./check.js";
 import { context } from "./context.js";
 import { initProject } from "./init.js";
@@ -16,8 +17,9 @@ const help = `Refract · One spec, refracted into pure native apps.
   parity context <stateId|domain|file>
   parity audit [--strict] [--baseline <config>]
   parity diff-core --matrix <file|dir> --cand <cmd> [--ref <cmd>] [--tolerance <n>] [--timeout <ms>]
-  parity capture --platform <id> --out <dir> [--plan <file>] [--states <ids>] [--target <id>] [--timeout <ms>] [--dry-run]
+  parity capture --platform <id> --out <dir> [--plan <file>] [--states <ids>] [--sequences] [--sequences-file <file>] [--only-sequences] [--binary-sha256 <sha>] [--target <id>] [--timeout <ms>] [--dry-run]
   parity gallery [--before <dir>] --after <dir> --out <dir> [--reference <dir>]
+  parity gate --root <dir> --after <dir> [--prev <prev-gate-or-capture.json>] [--changed-files <file>] [--waivers <waivers.json>] [--expected-sha256 <platform=sha,...>] [--json]
 
 All commands accept --root <dir> and --json. Paths are relative to the project root.
 Use --help or --version. Exit 0 for success, 1 for findings, 2 for a usage or harness error.`;
@@ -43,6 +45,14 @@ const options = {
 	after: { type: "string" },
 	out: { type: "string" },
 	reference: { type: "string" },
+	sequences: { type: "boolean" },
+	"sequences-file": { type: "string" },
+	"only-sequences": { type: "boolean" },
+	"binary-sha256": { type: "string" },
+	prev: { type: "string" },
+	"changed-files": { type: "string" },
+	waivers: { type: "string" },
+	"expected-sha256": { type: "string" },
 } as const;
 const allowed: Record<string, string[]> = {
 	init: [],
@@ -58,8 +68,13 @@ const allowed: Record<string, string[]> = {
 		"target",
 		"timeout",
 		"dry-run",
+		"sequences",
+		"sequences-file",
+		"only-sequences",
+		"binary-sha256",
 	],
 	gallery: ["before", "after", "out", "reference"],
+	gate: ["after", "prev", "changed-files", "waivers", "expected-sha256"],
 };
 
 const args = process.argv.slice(2);
@@ -185,6 +200,10 @@ async function main() {
 				target: v.target,
 				timeout: numeric("timeout", v.timeout),
 				dryRun: v["dry-run"],
+				sequences: v.sequences,
+				sequencesFile: v["sequences-file"],
+				onlySequences: v["only-sequences"],
+				binarySha256: v["binary-sha256"],
 			});
 			const lines = result.results.map((r) =>
 				r.status === "harness"
@@ -207,11 +226,37 @@ async function main() {
 				out,
 				reference: v.reference ? file(v.reference) : undefined,
 				states: project?.states,
+				sequences: project?.sequences,
 				platforms: project ? Object.keys(project.config.platforms) : undefined,
 			});
+			const mediaLabel = result.videos
+				? `${result.images} screenshots · ${result.videos} videos`
+				: `${result.images} screenshots`;
 			return report(
 				{ ...result, out },
-				`${result.states} states · ${result.images} screenshots · ${result.missing} unavailable\n${join(out, "index.html")}`,
+				`${result.states} states · ${mediaLabel} · ${result.missing} unavailable\n${join(out, "index.html")}`,
+			);
+		}
+		case "gate": {
+			const verdict = runGate({
+				root,
+				after: required("after", v.after),
+				prev: v.prev,
+				changedFiles: v["changed-files"],
+				waivers: v.waivers,
+				expectedSha256: v["expected-sha256"],
+			});
+			const lines = verdict.matrix.map(
+				(row) =>
+					`${row.status} ${row.priority} ${row.gate} ${row.platform}:${row.scenarioId}${row.reason ? ` — ${row.reason}` : ""}`,
+			);
+			lines.push(
+				`Verdict: ${verdict.verdict} (${verdict.counts.pass} pass, ${verdict.counts.carriedOver} carried-over, ${verdict.counts.waived} waived, ${verdict.counts.fail} fail, ${verdict.counts.stale} stale, ${verdict.counts.missing} missing)`,
+			);
+			return report(
+				verdict,
+				lines.join("\n"),
+				verdict.verdict === "PROMOTE_READY" ? 0 : 1,
 			);
 		}
 	}

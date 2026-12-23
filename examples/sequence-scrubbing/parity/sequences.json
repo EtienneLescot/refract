@@ -1,0 +1,57 @@
+{
+	"$schema": "../../../schema/sequences.schema.json",
+	"sequences": [
+		{
+			"id": "timeline_scrub",
+			"group": "Timeline",
+			"surface": "Scrub playhead across clip",
+			"priority": "P1",
+			"gate": "core",
+			"watchPaths": ["native/*/Timeline*", "native/*/timeline*"],
+			"platforms": ["macos", "windows"],
+			"preconditions": {
+				"clipLoaded": true,
+				"durationSec": 2
+			},
+			"actions": [
+				{
+					"type": "scrub",
+					"target": "timeline_ruler",
+					"from": 0,
+					"to": 1,
+					"durationMs": 800
+				}
+			],
+			"rubric": ["smooth-scrub", "no-freeze"],
+			"assertions": {
+				"minDurationSec": 0.6,
+				"maxFrozenFrameRun": 3,
+				"requireMonotonicTimecode": true,
+				"requireAudioTrack": false
+			}
+		},
+		{
+			"id": "playback_pause_resume",
+			"group": "Playback",
+			"surface": "Pause and resume playback",
+			"priority": "P2",
+			"gate": "core",
+			"watchPaths": ["native/*/Playback*", "native/*/playback*"],
+			"platforms": ["macos", "windows"],
+			"preconditions": {
+				"playing": true
+			},
+			"actions": [
+				{ "type": "key", "key": "Space" },
+				{ "type": "wait", "durationMs": 300 },
+				{ "type": "key", "key": "Space" }
+			],
+			"rubric": ["smooth-scrub"],
+			"assertions": {
+				"minDurationSec": 0.5,
+				"maxFrozenFrameRun": 6,
+				"requireMonotonicTimecode": true
+			}
+		}
+	]
+}

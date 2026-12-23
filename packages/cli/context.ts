@@ -12,8 +12,10 @@ export function context(project: Project, query: string) {
 		),
 	);
 	const state = project.states.find((s) => s.id === query);
-	const domain = !state && project.invariants.some((i) => i.domain === query);
-	const fromFile = !state && !domain;
+	const sequence = (project.sequences ?? []).find((s) => s.id === query);
+	const domain =
+		!state && !sequence && project.invariants.some((i) => i.domain === query);
+	const fromFile = !state && !sequence && !domain;
 	const contractsForPath = rules.contracts.filter((c) =>
 		Object.values(c.platforms).some((p) => p.files?.includes(path)),
 	);
@@ -29,7 +31,7 @@ export function context(project: Project, query: string) {
 		),
 	);
 	const invariants = project.invariants.filter((i) =>
-		state
+		state || sequence
 			? i.states.includes(query)
 			: domain
 				? i.domain === query
@@ -42,6 +44,9 @@ export function context(project: Project, query: string) {
 		for (const contract of contractsForPath)
 			for (const id of contract.states) stateIds.add(id);
 	const states = project.states.filter((s) => stateIds.has(s.id));
+	const sequences = (project.sequences ?? []).filter(
+		(s) => s.id === query || stateIds.has(s.id),
+	);
 	const checks = new Set(invariants.flatMap((i) => i.checks.map((c) => c.id)));
 	const selected = (r: { id: string }) =>
 		checks.has(r.id) || (fromFile && direct.has(r.id));
@@ -52,6 +57,7 @@ export function context(project: Project, query: string) {
 	const pipelines = rules.pipelines?.filter(selected) ?? [];
 	if (
 		!states.length &&
+		!sequences.length &&
 		!invariants.length &&
 		!interactions.length &&
 		!pipelines.length
@@ -60,7 +66,8 @@ export function context(project: Project, query: string) {
 			`No state, invariant domain or indexed file matches '${query}'`,
 		);
 	const applies = (rule: { id: string }) =>
-		states.some((s) => !s.rubric || s.rubric.includes(rule.id));
+		states.some((s) => !s.rubric || s.rubric.includes(rule.id)) ||
+		sequences.some((s) => !s.rubric || s.rubric.includes(rule.id));
 	const rubric = {
 		adaptations: project.rubric.adaptations.filter(applies),
 		redLines: project.rubric.redLines.filter(applies),
@@ -85,6 +92,7 @@ export function context(project: Project, query: string) {
 	return {
 		query,
 		states,
+		...(sequences.length ? { sequences } : {}),
 		invariants,
 		contracts,
 		interactions,

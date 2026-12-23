@@ -1,0 +1,146 @@
+{
+	"$schema": "http://json-schema.org/draft-07/schema#",
+	"title": "Animated interaction sequences",
+	"type": "object",
+	"properties": {
+		"$schema": {
+			"type": "string",
+			"minLength": 1,
+			"pattern": "\\S"
+		},
+		"sequences": {
+			"type": "array",
+			"items": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"minLength": 1,
+						"pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+					},
+					"group": {
+						"type": "string",
+						"minLength": 1,
+						"pattern": "\\S"
+					},
+					"surface": {
+						"type": "string",
+						"minLength": 1,
+						"pattern": "\\S"
+					},
+					"priority": {
+						"type": "string",
+						"enum": ["P0", "P1", "P2", "P3"]
+					},
+					"gate": {
+						"type": "string",
+						"enum": ["smoke-core", "release-blocker", "core", "advisory"]
+					},
+					"watchPaths": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"minLength": 1,
+							"pattern": "^(?!/|[A-Za-z]:|.*(?:^|/)\\.\\.(?:/|$)|.*\\\\)(?!.*//).+$"
+						},
+						"minItems": 0,
+						"uniqueItems": true
+					},
+					"platforms": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"minLength": 1,
+							"pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+						},
+						"minItems": 1,
+						"uniqueItems": true
+					},
+					"preconditions": {
+						"type": "object"
+					},
+					"actions": {
+						"type": "array",
+						"minItems": 1,
+						"items": {
+							"type": "object",
+							"minProperties": 1,
+							"additionalProperties": true
+						}
+					},
+					"rubric": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"minLength": 1,
+							"pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+						},
+						"minItems": 1,
+						"uniqueItems": true
+					},
+					"assertions": {
+						"type": "object",
+						"properties": {
+							"minDurationSec": {
+								"type": "number",
+								"minimum": 0
+							},
+							"maxDurationSec": {
+								"type": "number",
+								"minimum": 0
+							},
+							"maxFrozenFrameRun": {
+								"type": "integer",
+								"minimum": 0
+							},
+							"requireMonotonicTimecode": {
+								"type": "boolean"
+							},
+							"requireAudioTrack": {
+								"type": "boolean"
+							},
+							"maxPreviewExportDelta": {
+								"type": "number",
+								"minimum": 0
+							}
+						},
+						"additionalProperties": false
+					},
+					"platformExceptions": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"platform": {
+									"type": "string",
+									"minLength": 1,
+									"pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+								},
+								"reason": {
+									"type": "string",
+									"minLength": 1,
+									"pattern": "\\S"
+								},
+								"ruleId": {
+									"type": "string",
+									"minLength": 1,
+									"pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+								}
+							},
+							"required": ["platform", "reason"],
+							"additionalProperties": false
+						},
+						"minItems": 0,
+						"uniqueItems": true
+					}
+				},
+				"required": ["id", "group", "surface", "actions"],
+				"additionalProperties": false
+			},
+			"minItems": 0,
+			"uniqueItems": true
+		}
+	},
+	"required": ["sequences"],
+	"additionalProperties": false
+}

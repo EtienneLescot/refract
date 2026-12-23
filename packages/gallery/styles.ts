@@ -86,10 +86,20 @@ article .row { padding: 13px 15px; flex-wrap: wrap; gap: 6px }
 }
 .frame:hover:enabled { background: #e4edeb }
 .frame:focus-visible { outline-offset: -4px }
-.frame img {
+.frame img, .frame video {
   display: block; min-width: 0; max-width: 100%; max-height: 58vh; border-radius: 3px;
   box-shadow: 0 2px 5px #142c2812, 0 8px 14px #142c2815;
 }
+.video-frame { cursor: default }
+.seq-toolbar { background: var(--panel); border: 1px solid var(--border); border-radius: 9px; padding: 10px 14px; gap: 12px }
+.seq-toolbar [aria-pressed="true"] { background: var(--tint); color: var(--accent); border-color: var(--accent) }
+.seq-controls { display: flex; align-items: center; gap: 8px; flex: 1 1 260px; min-width: 0 }
+.seq-controls input[type="range"] { flex: 1; padding: 0; border: 0; height: 24px; background: transparent }
+.seq-meta { padding: 12px 15px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; background: var(--paper) }
+.metrics-grid { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 12px; color: var(--muted) }
+.metrics-grid strong { color: var(--ink) }
+.sheet-btn { align-self: flex-start; height: auto; padding: 5px 10px; font-size: 12px }
+.assertion-fail { color: #b42439; font-size: 12px; font-weight: 500 }
 .placeholder { cursor: default; color: var(--muted); font-size: 13px; text-align: center }
 .unreviewed { --tone: #556765; --surface: #eef2f1 }
 .harness { --tone: #925300; --surface: #fff1d8 }
