@@ -4,6 +4,16 @@
   "description": "Check feature, interaction and visual parity across native apps. Capture desktop and mobile states and review them offline.",
   "license": "MIT",
   "type": "module",
+  "main": "dist/packages/gate/index.js",
+  "types": "dist/packages/gate/index.d.ts",
+  "exports": {
+    ".": "./dist/packages/gate/index.js",
+    "./gate": "./dist/packages/gate/index.js",
+    "./gate/evaluate": "./dist/packages/gate/evaluate.js",
+    "./model": "./dist/packages/model.js",
+    "./capture": "./dist/packages/capture/index.js",
+    "./gallery": "./dist/packages/gallery/index.js"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/EtienneLescot/refract.git"

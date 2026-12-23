@@ -1,0 +1,15 @@
+{
+	"$schema": "../../../schema/rubric.schema.json",
+	"adaptations": [
+		{
+			"id": "smooth-scrub",
+			"description": "Playhead scrubber indicator and ruler ticks match native platform chrome while tracking smoothly."
+		}
+	],
+	"redLines": [
+		{
+			"id": "no-freeze",
+			"description": "Scrubbing must not stall video frames or produce non-monotonic timecodes."
+		}
+	]
+}

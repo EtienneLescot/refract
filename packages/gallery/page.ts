@@ -1,14 +1,16 @@
-import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import type { GalleryReport } from "./index.js";
 import { styles } from "./styles.js";
 import { startViewer } from "./viewer.js";
+
+const maxInlineVideoBytes = 32 * 1024 * 1024;
 
 const shell = `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; media-src data: blob: 'self'; base-uri 'none'">
 <title>Capture review · Refract</title>
 <style>${styles}</style>
 </head>
@@ -68,6 +70,15 @@ const shell = `<!doctype html>
         <select id="stage" aria-label="Capture stage"></select>
         <select id="platform" aria-label="Platform" hidden></select>
       </div>
+      <div id="seqToolbar" class="row toolbar seq-toolbar" hidden>
+        <button id="syncToggle" aria-pressed="true">Sync playback</button>
+        <div class="seq-controls">
+          <button id="seqPlay">Play all</button>
+          <button id="seqPause">Pause all</button>
+          <input id="seqSeek" type="range" min="0" max="1000" value="0" aria-label="Seek all videos">
+          <small id="seqTime">0.00s / 0.00s</small>
+        </div>
+      </div>
       <div id="cards"></div>
       <div id="details"></div>
     </section>
@@ -86,15 +97,34 @@ export function writePage(
 	file: string,
 	report: GalleryReport,
 	images: Map<string, string>,
+	videos: Map<string, string> = new Map(),
 ) {
 	// Only the machine report needs the source paths. Keep local folder names out of the HTML.
 	const inline = structuredClone(report);
 	const refs = new Map([...images.keys()].map((path, i) => [path, `png-${i}`]));
+	const embeddedVideos = new Map<string, { id: string; diskPath: string }>();
+	let videoIndex = 0;
+	for (const [relPath, diskPath] of videos.entries()) {
+		if (statSync(diskPath).size <= maxInlineVideoBytes) {
+			embeddedVideos.set(relPath, { id: `mp4-${videoIndex++}`, diskPath });
+		}
+	}
 	for (const state of inline.states) {
 		for (const entry of state.comparisons) {
 			for (const stage of inline.stages) {
 				const path = entry.files[stage];
-				if (path) entry.files[stage] = refs.get(path);
+				if (path) {
+					if (state.kind === "sequence") {
+						const embedded = embeddedVideos.get(path);
+						if (embedded) entry.files[stage] = embedded.id;
+					} else {
+						entry.files[stage] = refs.get(path);
+					}
+				}
+				const sheetPath = entry.sheets?.[stage];
+				if (sheetPath && entry.sheets) {
+					entry.sheets[stage] = refs.get(sheetPath);
+				}
 			}
 		}
 	}
@@ -104,13 +134,20 @@ export function writePage(
 		file,
 		`${shell}\n<script id="data" type="application/json">${data}</script>\n`,
 	);
-	// One image per chunk keeps long reviews below the engine's string-length limit.
+	// One asset per chunk keeps long reviews below the engine's string-length limit.
 	let index = 0;
 	for (const path of images.values()) {
 		const bytes = readFileSync(path).toString("base64");
 		appendFileSync(
 			file,
 			`<script id="png-${index++}" type="image/png">${bytes}</script>\n`,
+		);
+	}
+	for (const { id, diskPath } of embeddedVideos.values()) {
+		const bytes = readFileSync(diskPath).toString("base64");
+		appendFileSync(
+			file,
+			`<script id="${id}" type="video/mp4">${bytes}</script>\n`,
 		);
 	}
 	appendFileSync(

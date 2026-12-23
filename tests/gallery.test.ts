@@ -192,3 +192,93 @@ test("rejects empty discovery and invalid, duplicate or unbound review rows", (t
 	reviews([row, row]);
 	assert.throws(() => generateGallery(options), /Duplicate review/);
 });
+
+test("embeds MP4 sequences, contact sheets, metrics, and synchronized video controls alongside PNG states", (t) => {
+	const { options, capture, report, html } = workspace(t);
+	const fakeMp4 = Buffer.alloc(32);
+	fakeMp4.writeUInt32BE(24, 0);
+	fakeMp4.write("ftypisom", 4, "ascii");
+
+	capture("after/windows/idle.png");
+	capture("after/macos/idle.png");
+	capture("after/windows/scrub.mp4", fakeMp4);
+	capture("after/macos/scrub.mp4", fakeMp4);
+	capture("after/windows/scrub.sheet.png");
+	capture(
+		"after/windows/scrub.metrics.json",
+		Buffer.from(
+			JSON.stringify({
+				ffprobe: {
+					codec: "h264",
+					fps: 30,
+					duration: 1.5,
+					width: 320,
+					height: 180,
+				},
+				frozenFrameRuns: [],
+				frameDeltas: [0.02, 0.03],
+				monotonicTimecode: true,
+				decodeExitCode: 0,
+			}),
+		),
+	);
+
+	const summary = generateGallery({
+		after: options.after,
+		out: options.out,
+		states: [{ id: "idle", group: "Timeline", surface: "Idle" }],
+		sequences: [{ id: "scrub", group: "Timeline", surface: "Scrubbing" }],
+	});
+	assert.deepEqual(summary, {
+		states: 2,
+		images: 3,
+		videos: 2,
+		missing: 0,
+	});
+	const data = report();
+	assert.equal(data.summary.videos, 2);
+	const scrubState = data.states.find((s) => s.id === "scrub");
+	assert.equal(scrubState?.kind, "sequence");
+	assert.ok(scrubState?.comparisons[1].metrics?.after);
+
+	const page = html();
+	assert.ok(page.includes("media-src data: blob: 'self'"));
+	assert.ok(page.includes('type="video/mp4"'));
+	assert.ok(page.includes("seqToolbar"));
+	assert.ok(page.includes("syncToggle"));
+	assert.ok(page.includes("Contact sheet"));
+	const scripts = [...page.matchAll(/<script>(.+?)<\/script>/gs)];
+	assert.equal(scripts.length, 1);
+	assert.doesNotThrow(() => new Script(scripts[0][1]));
+});
+
+test("rejects path traversal in _capture.json sheetFile", (t) => {
+	const { options, capture } = workspace(t);
+	const fakeMp4 = Buffer.alloc(32);
+	fakeMp4.writeUInt32BE(24, 0);
+	fakeMp4.write("ftypisom", 4, "ascii");
+	capture("outside.png");
+	capture("after/macos/scrub.mp4", fakeMp4);
+	capture(
+		"after/macos/_capture.json",
+		Buffer.from(
+			JSON.stringify({
+				version: 1,
+				platform: "macos",
+				results: [
+					{
+						stateId: "scrub",
+						kind: "sequence",
+						status: "captured",
+						file: "macos/scrub.mp4",
+						sheetFile: "../outside.png",
+					},
+				],
+			}),
+		),
+	);
+	assert.throws(
+		() => generateGallery({ after: options.after, out: options.out }),
+		/escapes root/,
+	);
+});

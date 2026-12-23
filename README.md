@@ -62,6 +62,7 @@ npm run parity -- capture --root examples/capture-mobile --plan plan.json --plat
 | --- | --- |
 | [Desktop palette editor](examples/capture-desktop) | Ten layouts and selections in a live window on Windows and Linux/X11. |
 | [Mobile weather apps](examples/capture-mobile) | The same ten inputs on independent UIKit and Android clients. |
+| [Timeline scrubbing](examples/sequence-scrubbing) | Animated `.mp4` sequences, contact sheets, metrics assertions, Smart Carry-Over `parity gate`, and synchronized `<video>` gallery. |
 
 ![Android and iOS displaying the same weather reading in Refract’s offline gallery](docs/mobile-review.png)
 
@@ -107,8 +108,9 @@ Keep `parity.config.json` and `parity/` under version control.
 | `parity context <stateId\|domain\|path>` | Read exact invariants, applicable rules, exceptions and reference paths. |
 | `parity audit --strict [--baseline old.json]` | Detect missing verifier links, stale paths and ratchet drift. |
 | `parity diff-core --matrix fixtures --cand "node new.mjs" [--ref "node old.mjs"]` | Compare JSON values by field, using a reference process or golden outputs. |
-| `parity capture --platform <id> --out after [--states <ids>]` | Prepare states, capture a specific target and report failures separately. |
-| `parity gallery [--before before] --after after --out review` | Build an offline viewer and `_report.json` from PNGs and optional review notes. |
+| `parity capture --platform <id> --out after [--states <ids>] [--sequences]` | Prepare states and animated sequences, capture a target and write PNG/MP4 + metrics. |
+| `parity gallery [--before before] --after after --out review` | Build an offline viewer (`<img>` + synchronized `<video controls>`) and `_report.json`. |
+| `parity gate --after after [--prev prev] [--changed-files files.txt] [--waivers waivers.json]` | Evaluate priority/gate rules, SHA-256 verification, Smart Carry-Over, and signed waivers (`PROMOTE_READY` / `BLOCKED_CUT_NEXT_RC` / `NEEDS_OWNER_DECISION`). |
 
 Use `--root <dir>` to change projects. Use `--json` to emit one JSON object.
 For machine consumers, call the installed binary or use `npm run --silent parity -- …`.

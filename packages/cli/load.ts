@@ -1,5 +1,13 @@
 import { existsSync, readFileSync, readdirSync, realpathSync } from "node:fs";
-import { extname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import {
+	dirname,
+	extname,
+	isAbsolute,
+	join,
+	relative,
+	resolve,
+	sep,
+} from "node:path";
 import { fileURLToPath } from "node:url";
 import { Ajv, type ValidateFunction } from "ajv";
 import { parseDocument } from "yaml";
@@ -9,6 +17,7 @@ import type {
 	Invariant,
 	Project,
 	Rubric,
+	Sequence,
 	SourceFile,
 	State,
 } from "../model.js";
@@ -33,7 +42,7 @@ export function localFile(root: string, name: string): string {
 	return full;
 }
 
-export function readDocument<T>(file: string, schema: string): T {
+export function validateDocument<T>(value: unknown, schema: string): T {
 	if (
 		schema === "capture-plan" &&
 		!engine.getSchema("parity.config.schema.json")
@@ -57,6 +66,12 @@ export function readDocument<T>(file: string, schema: string): T {
 	}
 	const validate = validators.get(schema);
 	if (!validate) throw new Error(`Missing schema ${schema}`);
+	if (!validate(value))
+		throw new Error(engine.errorsText(validate.errors, { separator: "; " }));
+	return value as T;
+}
+
+export function readDocument<T>(file: string, schema: string): T {
 	let text = readFileSync(file, "utf8").replace(/^\uFEFF/, "");
 	try {
 		let value: unknown;
@@ -78,9 +93,7 @@ export function readDocument<T>(file: string, schema: string): T {
 			}
 			value = JSON.parse(text);
 		}
-		if (!validate(value))
-			throw new Error(engine.errorsText(validate.errors, { separator: "; " }));
-		return value as T;
+		return validateDocument<T>(value, schema);
 	} catch (e) {
 		throw new Error(`${file}: ${e instanceof Error ? e.message : e}`);
 	}
@@ -95,13 +108,25 @@ function unique(rows: { id: string }[], group: string) {
 	return index;
 }
 
-function validateLinks({ states, config, rules, rubric, invariants }: Project) {
+function validateLinks({
+	states,
+	sequences = [],
+	config,
+	rules,
+	rubric,
+	invariants,
+}: Project) {
 	const platforms = Object.keys(config.platforms);
 	const knownPlatform = (name: string) => {
 		if (!platforms.includes(name))
 			throw new Error(`Unknown platform '${name}'`);
 	};
 	const stateIds = unique(states, "state");
+	const sequenceIds = unique(sequences, "sequence");
+	for (const id of sequenceIds) {
+		if (stateIds.has(id))
+			throw new Error(`Sequence id '${id}' collides with state id '${id}'`);
+	}
 	const ruleIds = unique(
 		[...rules.contracts, ...rules.interactions, ...(rules.pipelines ?? [])],
 		"rule",
@@ -111,9 +136,14 @@ function validateLinks({ states, config, rules, rubric, invariants }: Project) {
 		"rubric",
 	);
 	unique(invariants, "invariant");
-	for (const item of [...rules.contracts, ...invariants]) {
+	for (const item of rules.contracts) {
 		for (const state of item.states)
-			if (!stateIds.has(state))
+			if (!stateIds.has(state) && !sequenceIds.has(state))
+				throw new Error(`${item.id}: unknown state '${state}'`);
+	}
+	for (const item of invariants) {
+		for (const state of item.states)
+			if (!stateIds.has(state) && !sequenceIds.has(state))
 				throw new Error(`${item.id}: unknown state '${state}'`);
 	}
 	for (const state of states) {
@@ -130,6 +160,17 @@ function validateLinks({ states, config, rules, rubric, invariants }: Project) {
 		for (const id of state.rubric ?? [])
 			if (!rubricIds.has(id))
 				throw new Error(`${state.id}: unknown rubric id ${id}`);
+	}
+	for (const seq of sequences) {
+		for (const name of seq.platforms ?? []) knownPlatform(name);
+		for (const ex of seq.platformExceptions ?? []) {
+			knownPlatform(ex.platform);
+			if (ex.ruleId && !ruleIds.has(ex.ruleId))
+				throw new Error(`${seq.id}: unknown exception rule ${ex.ruleId}`);
+		}
+		for (const id of seq.rubric ?? [])
+			if (!rubricIds.has(id))
+				throw new Error(`${seq.id}: unknown rubric id ${id}`);
 	}
 	const budget = config.budgets?.directUiDocMutation;
 	if (!budget && rules.mutationPatterns)
@@ -164,12 +205,26 @@ export function loadProject(dir: string): Project {
 		localFile(root, "parity.config.json"),
 		"parity.config",
 	);
-	const load = <T>(name: keyof Config["ssot"]) =>
+	const load = <T>(name: "states" | "contracts" | "rubric" | "invariants") =>
 		readDocument<T>(localFile(root, config.ssot[name]), name);
-	const project = {
+	const autoSequencesPath = join(
+		dirname(localFile(root, config.ssot.states)),
+		"sequences.json",
+	);
+	const sequencesPath = config.ssot.sequences
+		? localFile(root, config.ssot.sequences)
+		: existsSync(autoSequencesPath)
+			? autoSequencesPath
+			: undefined;
+	const sequences = sequencesPath
+		? readDocument<{ sequences: Sequence[] }>(sequencesPath, "sequences")
+				.sequences
+		: undefined;
+	const project: Project = {
 		root,
 		config,
 		states: load<{ states: State[] }>("states").states,
+		...(sequences ? { sequences } : {}),
 		rules: load<ContractSet>("contracts"),
 		rubric: load<Rubric>("rubric"),
 		invariants: load<{ invariants: Invariant[] }>("invariants").invariants,

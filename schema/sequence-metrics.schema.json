@@ -1,0 +1,149 @@
+{
+	"$schema": "http://json-schema.org/draft-07/schema#",
+	"title": "Sequence capture metrics",
+	"type": "object",
+	"properties": {
+		"$schema": {
+			"type": "string",
+			"minLength": 1,
+			"pattern": "\\S"
+		},
+		"stateId": {
+			"type": "string",
+			"minLength": 1,
+			"pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+		},
+		"platform": {
+			"type": "string",
+			"minLength": 1,
+			"pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+		},
+		"ffprobe": {
+			"type": "object",
+			"properties": {
+				"codec": {
+					"type": "string",
+					"minLength": 1,
+					"pattern": "\\S"
+				},
+				"fps": {
+					"type": "number",
+					"exclusiveMinimum": 0
+				},
+				"duration": {
+					"type": "number",
+					"minimum": 0
+				},
+				"width": {
+					"type": "integer",
+					"minimum": 1
+				},
+				"height": {
+					"type": "integer",
+					"minimum": 1
+				},
+				"audioCodec": {
+					"type": ["string", "null"]
+				},
+				"hasAudio": {
+					"type": "boolean"
+				},
+				"pixelFormat": {
+					"type": "string"
+				}
+			},
+			"required": ["codec", "fps", "duration", "width", "height"],
+			"additionalProperties": false
+		},
+		"frozenFrameRuns": {
+			"type": "array",
+			"items": {
+				"oneOf": [
+					{
+						"type": "integer",
+						"minimum": 1
+					},
+					{
+						"type": "object",
+						"properties": {
+							"startFrame": {
+								"type": "integer",
+								"minimum": 0
+							},
+							"length": {
+								"type": "integer",
+								"minimum": 1
+							},
+							"startSec": {
+								"type": "number",
+								"minimum": 0
+							},
+							"durationSec": {
+								"type": "number",
+								"minimum": 0
+							}
+						},
+						"required": ["startFrame", "length"],
+						"additionalProperties": false
+					}
+				]
+			}
+		},
+		"frameDeltas": {
+			"type": "array",
+			"items": {
+				"oneOf": [
+					{
+						"type": "number",
+						"minimum": 0
+					},
+					{
+						"type": "object",
+						"properties": {
+							"frame": {
+								"type": "integer",
+								"minimum": 0
+							},
+							"delta": {
+								"type": "number",
+								"minimum": 0
+							}
+						},
+						"required": ["frame", "delta"],
+						"additionalProperties": false
+					}
+				]
+			}
+		},
+		"monotonicTimecode": {
+			"type": "boolean"
+		},
+		"decodeExitCode": {
+			"type": "integer",
+			"minimum": 0
+		},
+		"hasAudio": {
+			"type": "boolean"
+		},
+		"previewExportDelta": {
+			"type": "number",
+			"minimum": 0
+		},
+		"totalFrames": {
+			"type": "integer",
+			"minimum": 0
+		},
+		"bytes": {
+			"type": "integer",
+			"minimum": 0
+		}
+	},
+	"required": [
+		"ffprobe",
+		"frozenFrameRuns",
+		"frameDeltas",
+		"monotonicTimecode",
+		"decodeExitCode"
+	],
+	"additionalProperties": false
+}

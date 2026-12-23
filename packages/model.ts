@@ -1,3 +1,6 @@
+export type Priority = "P0" | "P1" | "P2" | "P3";
+export type GateTier = "smoke-core" | "release-blocker" | "core" | "advisory";
+
 export interface SourceFile {
 	platform: string;
 	/** Normalized project-relative path, using forward slashes. */
@@ -69,6 +72,7 @@ export interface CaptureSettings {
 	target?: string;
 	prepare?: string[];
 	command?: string[];
+	sequenceCommand?: string[];
 	cleanup?: string[];
 	timeoutMs?: number;
 	settleMs?: number;
@@ -92,6 +96,7 @@ export interface Config {
 		contracts: string;
 		rubric: string;
 		invariants: string;
+		sequences?: string;
 	};
 	budgets?: { directUiDocMutation: Budget };
 	diff?: { matrix: string; reference?: string; candidate: string };
@@ -116,6 +121,72 @@ export interface State {
 	}[];
 	platformExceptions: { platform: string; reason: string; ruleId?: string }[];
 	rubric?: string[];
+	priority?: Priority;
+	gate?: GateTier;
+	watchPaths?: string[];
+}
+export interface SequenceAssertions {
+	minDurationSec?: number;
+	maxDurationSec?: number;
+	maxFrozenFrameRun?: number;
+	requireMonotonicTimecode?: boolean;
+	requireAudioTrack?: boolean;
+	maxPreviewExportDelta?: number;
+}
+export interface Sequence {
+	id: string;
+	group: string;
+	surface: string;
+	priority?: Priority;
+	gate?: GateTier;
+	watchPaths?: string[];
+	platforms?: string[];
+	preconditions?: Record<string, unknown>;
+	actions: Record<string, unknown>[];
+	rubric?: string[];
+	assertions?: SequenceAssertions;
+	platformExceptions?: { platform: string; reason: string; ruleId?: string }[];
+}
+export type FrozenFrameRun =
+	| number
+	| {
+			startFrame: number;
+			length: number;
+			startSec?: number;
+			durationSec?: number;
+	  };
+export interface SequenceMetrics {
+	$schema?: string;
+	stateId?: string;
+	platform?: string;
+	ffprobe: {
+		codec: string;
+		fps: number;
+		duration: number;
+		width: number;
+		height: number;
+		audioCodec?: string | null;
+		hasAudio?: boolean;
+		pixelFormat?: string;
+	};
+	frozenFrameRuns: FrozenFrameRun[];
+	frameDeltas: (number | { frame: number; delta: number })[];
+	monotonicTimecode: boolean;
+	decodeExitCode: number;
+	hasAudio?: boolean;
+	previewExportDelta?: number;
+	totalFrames?: number;
+	bytes?: number;
+}
+export interface Waiver {
+	id?: string;
+	scenarioId?: string;
+	stateId?: string;
+	platform: string;
+	reason: string;
+	approvedBy: string;
+	signature: string;
+	expiresAt?: string;
 }
 export interface ContractSet {
 	contracts: Contract[];
@@ -141,11 +212,15 @@ export interface Invariant {
 		kind: "contract" | "interaction" | "pipeline" | "architecture" | "diff";
 		id: string;
 	}[];
+	priority?: Priority;
+	gate?: GateTier;
+	watchPaths?: string[];
 }
 export interface Project {
 	root: string;
 	config: Config;
 	states: State[];
+	sequences?: Sequence[];
 	rules: ContractSet;
 	rubric: Rubric;
 	invariants: Invariant[];

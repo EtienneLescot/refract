@@ -41,12 +41,104 @@
 					"surface": {
 						"type": "string",
 						"minLength": 1
+					},
+					"priority": {
+						"type": "string",
+						"enum": ["P0", "P1", "P2", "P3"]
+					},
+					"gate": {
+						"type": "string",
+						"enum": ["smoke-core", "release-blocker", "core", "advisory"]
+					},
+					"watchPaths": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"minLength": 1
+						}
 					}
 				},
 				"required": ["id"]
 			}
+		},
+		"sequences": {
+			"type": "array",
+			"minItems": 1,
+			"items": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"minLength": 1,
+						"pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+					},
+					"group": {
+						"type": "string",
+						"minLength": 1
+					},
+					"surface": {
+						"type": "string",
+						"minLength": 1
+					},
+					"priority": {
+						"type": "string",
+						"enum": ["P0", "P1", "P2", "P3"]
+					},
+					"gate": {
+						"type": "string",
+						"enum": ["smoke-core", "release-blocker", "core", "advisory"]
+					},
+					"watchPaths": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"minLength": 1
+						}
+					},
+					"platforms": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"minLength": 1
+						}
+					},
+					"preconditions": {
+						"type": "object"
+					},
+					"actions": {
+						"type": "array",
+						"minItems": 1,
+						"items": {
+							"type": "object",
+							"minProperties": 1,
+							"additionalProperties": true
+						}
+					},
+					"rubric": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"minLength": 1
+						}
+					},
+					"assertions": {
+						"type": "object",
+						"properties": {
+							"minDurationSec": { "type": "number", "minimum": 0 },
+							"maxDurationSec": { "type": "number", "minimum": 0 },
+							"maxFrozenFrameRun": { "type": "integer", "minimum": 0 },
+							"requireMonotonicTimecode": { "type": "boolean" },
+							"requireAudioTrack": { "type": "boolean" },
+							"maxPreviewExportDelta": { "type": "number", "minimum": 0 }
+						},
+						"additionalProperties": false
+					}
+				},
+				"required": ["id", "actions"]
+			}
 		}
 	},
-	"required": ["platforms", "states"],
+	"required": ["platforms"],
+	"anyOf": [{ "required": ["states"] }, { "required": ["sequences"] }],
 	"additionalProperties": false
 }

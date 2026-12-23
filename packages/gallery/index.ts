@@ -9,16 +9,19 @@ import {
 	readSync,
 	writeFileSync,
 } from "node:fs";
-import { join, relative, sep } from "node:path";
+import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import type { SequenceAssertions, SequenceMetrics } from "../model.js";
 import { writePage } from "./page.js";
 
 type State = { id: string; group: string; surface: string };
+type SequenceMeta = State & { assertions?: SequenceAssertions };
 type Options = {
 	before?: string;
 	after: string;
 	out: string;
 	reference?: string;
 	states?: State[];
+	sequences?: SequenceMeta[];
 	platforms?: string[];
 };
 type Stage = "reference" | "before" | "after";
@@ -31,26 +34,37 @@ type Review = {
 	severity?: Severity;
 	note?: string;
 };
+type AssertionInfo = { passed: boolean; failures: string[] };
 type Comparison = {
 	platform: string;
 	verdict: Verdict;
 	severity: Severity;
 	note: string;
 	files: Partial<Record<Stage, string | null>>;
-	unavailable: { stage: Stage; reason: "missing" | "invalid PNG" }[];
+	sheets?: Partial<Record<Stage, string | null>>;
+	metrics?: Partial<Record<Stage, SequenceMetrics>>;
+	assertions?: Partial<Record<Stage, AssertionInfo>>;
+	unavailable: {
+		stage: Stage;
+		reason: "missing" | "invalid PNG" | "invalid MP4";
+	}[];
 };
 export type GalleryReport = {
 	version: 1;
 	summary: {
 		states: number;
 		images: number;
+		videos?: number;
 		missing: number;
 		bugs: number;
 		harness: number;
 	};
 	platforms: string[];
 	stages: Stage[];
-	states: (State & { comparisons: Comparison[] })[];
+	states: (State & {
+		kind?: "sequence";
+		comparisons: Comparison[];
+	})[];
 };
 
 const key = (platform: string, id: string) => JSON.stringify([platform, id]);
@@ -110,18 +124,79 @@ function isPng(file: string) {
 	}
 }
 
-// Failed standalone captures leave a report without a PNG. Keep those states visible.
+function isMp4(file: string) {
+	const header = Buffer.alloc(12);
+	const fd = openSync(file, "r");
+	try {
+		const size = fstatSync(fd).size;
+		if (size < 16) return false;
+		readSync(fd, header, 0, 12, 0);
+		return header.toString("ascii", 4, 8) === "ftyp";
+	} finally {
+		closeSync(fd);
+	}
+}
+
+interface ScannedMedia {
+	file: string;
+	kind: "state" | "sequence";
+	sheetFile?: string;
+	metrics?: SequenceMetrics;
+	assertions?: AssertionInfo;
+}
+
+interface CaptureReport {
+	version?: number;
+	platform?: string;
+	results?: Array<{
+		stateId: string;
+		kind?: "state" | "sequence";
+		status: string;
+		file?: string;
+		sheetFile?: string;
+		metricsFile?: string;
+		assertionsPassed?: boolean;
+		assertionFailures?: string[];
+		metrics?: SequenceMetrics;
+		group?: string;
+		surface?: string;
+	}>;
+}
+
+function safeCapturePath(baseDir: string, relPath: string): string {
+	if (!relPath.trim() || relPath.includes("\0") || isAbsolute(relPath)) {
+		throw new Error(`Unsafe capture artifact path: ${relPath}`);
+	}
+	const base = resolve(baseDir);
+	const full = resolve(base, relPath);
+	const rel = relative(base, full);
+	if (!rel || rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel)) {
+		throw new Error(`Capture artifact path escapes root: ${relPath}`);
+	}
+	return full;
+}
+
+// Failed standalone captures leave a report without media. Keep those states visible.
 function captureRows(
 	root: string,
 	platform: string,
 	ids: Set<string>,
 	platforms: Set<string>,
 	meta: Map<string, State>,
+	sequenceIds: Set<string>,
+	rowMeta: Map<
+		string,
+		{
+			metrics?: SequenceMetrics;
+			assertions?: AssertionInfo;
+			sheetFile?: string;
+		}
+	>,
 ) {
 	const failed = new Set<string>();
 	const file = join(root, platform, "_capture.json");
 	if (!existsSync(file)) return failed;
-	const report = JSON.parse(readFileSync(file, "utf8"));
+	const report = JSON.parse(readFileSync(file, "utf8")) as CaptureReport;
 	if (
 		report?.version !== 1 ||
 		report.platform !== platform ||
@@ -137,17 +212,36 @@ function captureRows(
 		)
 			throw new Error(`Invalid capture row in ${file}`);
 		ids.add(row.stateId);
+		if (row.kind === "sequence" || row.file?.endsWith(".mp4")) {
+			sequenceIds.add(row.stateId);
+		}
 		if (row.status === "harness") failed.add(row.stateId);
 		if (
 			!meta.has(row.stateId) &&
 			typeof row.group === "string" &&
 			typeof row.surface === "string"
-		)
+		) {
 			meta.set(row.stateId, {
 				id: row.stateId,
 				group: row.group,
 				surface: row.surface,
 			});
+		}
+		if (row.metrics || row.assertionsPassed !== undefined || row.sheetFile) {
+			rowMeta.set(key(platform, row.stateId), {
+				metrics: row.metrics,
+				assertions:
+					row.assertionsPassed !== undefined
+						? {
+								passed: row.assertionsPassed,
+								failures: row.assertionFailures ?? [],
+							}
+						: undefined,
+				sheetFile: row.sheetFile
+					? safeCapturePath(root, row.sheetFile)
+					: undefined,
+			});
+		}
 	}
 	return failed;
 }
@@ -158,27 +252,89 @@ function scan(
 	ids: Set<string>,
 	platforms: Set<string>,
 	meta: Map<string, State>,
+	sequenceIds: Set<string>,
 ) {
-	const captures = new Map<string, string>();
-	function add(platform: string, filename: string) {
-		if (!/\.png$/i.test(filename) || filename.length === 4) return;
+	const captures = new Map<string, ScannedMedia>();
+	const rowMeta = new Map<
+		string,
+		{
+			metrics?: SequenceMetrics;
+			assertions?: AssertionInfo;
+			sheetFile?: string;
+		}
+	>();
+	function addPng(platform: string, filename: string) {
+		if (
+			!/\.png$/i.test(filename) ||
+			/\.sheet\.png$/i.test(filename) ||
+			filename.length === 4
+		)
+			return;
 		const id = filename.slice(0, -4);
 		const slot = key(platform, id);
 		if (captures.has(slot))
 			throw new Error(`Duplicate capture for ${slot} in ${root}`);
 		if (platform) platforms.add(platform);
 		ids.add(id);
-		captures.set(slot, join(root, platform, filename));
+		captures.set(slot, {
+			file: join(root, platform, filename),
+			kind: "state",
+		});
+	}
+	function addMp4(platform: string, filename: string) {
+		if (!/\.mp4$/i.test(filename) || filename.length === 4) return;
+		const id = filename.slice(0, -4);
+		const slot = key(platform, id);
+		if (captures.has(slot))
+			throw new Error(`Duplicate capture for ${slot} in ${root}`);
+		if (platform) platforms.add(platform);
+		ids.add(id);
+		sequenceIds.add(id);
+		const dir = join(root, platform);
+		const metaEntry = rowMeta.get(slot);
+		const sheetCandidate = metaEntry?.sheetFile ?? join(dir, `${id}.sheet.png`);
+		const metricsCandidate = join(dir, `${id}.metrics.json`);
+		let metrics = metaEntry?.metrics;
+		if (!metrics && existsSync(metricsCandidate)) {
+			try {
+				metrics = JSON.parse(
+					readFileSync(metricsCandidate, "utf8"),
+				) as SequenceMetrics;
+			} catch {
+				// Ignore malformed metrics file here; metrics stays undefined.
+			}
+		}
+		captures.set(slot, {
+			file: join(dir, filename),
+			kind: "sequence",
+			...(existsSync(sheetCandidate) ? { sheetFile: sheetCandidate } : {}),
+			...(metrics ? { metrics } : {}),
+			...(metaEntry?.assertions ? { assertions: metaEntry.assertions } : {}),
+		});
 	}
 	for (const item of readdirSync(root, { withFileTypes: true })) {
-		if (shared && item.isFile()) add("", item.name);
+		if (shared && item.isFile()) {
+			addPng("", item.name);
+			addMp4("", item.name);
+		}
 		if (!item.isDirectory() || item.name.startsWith(".")) continue;
-		const failed = captureRows(root, item.name, ids, platforms, meta);
-		for (const image of readdirSync(join(root, item.name), {
+		const failed = captureRows(
+			root,
+			item.name,
+			ids,
+			platforms,
+			meta,
+			sequenceIds,
+			rowMeta,
+		);
+		for (const file of readdirSync(join(root, item.name), {
 			withFileTypes: true,
 		})) {
-			if (image.isFile() && !failed.has(image.name.slice(0, -4)))
-				add(item.name, image.name);
+			if (!file.isFile()) continue;
+			const base = file.name.replace(/\.(png|mp4)$/i, "");
+			if (failed.has(base)) continue;
+			addPng(item.name, file.name);
+			addMp4(item.name, file.name);
 		}
 	}
 	return captures;
@@ -186,19 +342,37 @@ function scan(
 
 export function generateGallery(options: Options) {
 	const { out, reference } = options;
-	const declared = new Map(options.states?.map((state) => [state.id, state]));
+	const declared = new Map<string, State>(
+		options.states?.map((state) => [state.id, state]),
+	);
+	const sequenceIds = new Set<string>();
+	for (const seq of options.sequences ?? []) {
+		declared.set(seq.id, {
+			id: seq.id,
+			group: seq.group,
+			surface: seq.surface,
+		});
+		sequenceIds.add(seq.id);
+	}
 	const ids = new Set(declared.keys());
 	const platforms = new Set(options.platforms);
 	const stages: Stage[] = ["after"];
 	if (options.before) stages.unshift("before");
 	if (reference) stages.unshift("reference");
-	const album = new Map<Stage, Map<string, string>>();
+	const album = new Map<Stage, Map<string, ScannedMedia>>();
 	for (const stage of stages) {
 		const root = options[stage];
 		if (root)
 			album.set(
 				stage,
-				scan(root, stage === "reference", ids, platforms, declared),
+				scan(
+					root,
+					stage === "reference",
+					ids,
+					platforms,
+					declared,
+					sequenceIds,
+				),
 			);
 	}
 	if (!ids.size || !platforms.size) {
@@ -209,6 +383,7 @@ export function generateGallery(options: Options) {
 
 	const reviews = readReviews(options.after, ids, platforms);
 	const images = new Map<string, string>();
+	const videos = new Map<string, string>();
 	const report: GalleryReport = {
 		version: 1,
 		summary: { states: ids.size, images: 0, missing: 0, bugs: 0, harness: 0 },
@@ -219,24 +394,56 @@ export function generateGallery(options: Options) {
 	const counts = report.summary;
 	for (const id of [...ids].sort()) {
 		const meta = declared.get(id);
+		const isSeq = sequenceIds.has(id);
 		const comparisons: Comparison[] = [];
 		for (const platform of report.platforms) {
 			const slot = key(platform, id);
 			const review = reviews.get(slot);
 			const files: Comparison["files"] = {};
+			const sheets: Comparison["sheets"] = {};
+			const metrics: Comparison["metrics"] = {};
+			const assertions: Comparison["assertions"] = {};
 			const unavailable: Comparison["unavailable"] = [];
 			for (const stage of stages) {
 				const collection = album.get(stage);
-				const file = collection?.get(slot) ?? collection?.get(key("", id));
-				if (!file || !isPng(file)) {
-					files[stage] = null;
-					unavailable.push({ stage, reason: file ? "invalid PNG" : "missing" });
-					counts.missing++;
-					continue;
+				const media = collection?.get(slot) ?? collection?.get(key("", id));
+				const file = media?.file;
+				if (isSeq || media?.kind === "sequence") {
+					if (!file || !isMp4(file)) {
+						files[stage] = null;
+						unavailable.push({
+							stage,
+							reason: file ? "invalid MP4" : "missing",
+						});
+						counts.missing++;
+						continue;
+					}
+					const path = relative(out, file).split(sep).join("/");
+					files[stage] = path;
+					videos.set(path, file);
+					if (media?.sheetFile && isPng(media.sheetFile)) {
+						const sheetPath = relative(out, media.sheetFile)
+							.split(sep)
+							.join("/");
+						sheets[stage] = sheetPath;
+						images.set(sheetPath, media.sheetFile);
+					}
+					if (media?.metrics) metrics[stage] = media.metrics;
+					if (media?.assertions) assertions[stage] = media.assertions;
+				} else {
+					if (!file || !isPng(file)) {
+						files[stage] = null;
+						unavailable.push({
+							stage,
+							reason: file ? "invalid PNG" : "missing",
+						});
+						counts.missing++;
+						continue;
+					}
+					const path = relative(out, file).split(sep).join("/");
+					files[stage] = path;
+					images.set(path, file);
 				}
-				const path = relative(out, file).split(sep).join("/");
-				files[stage] = path;
-				images.set(path, file);
 			}
 
 			// Capture gaps must never erase a known product defect or count as a pass.
@@ -248,6 +455,9 @@ export function generateGallery(options: Options) {
 				platform,
 				verdict,
 				files,
+				...(Object.keys(sheets).length ? { sheets } : {}),
+				...(Object.keys(metrics).length ? { metrics } : {}),
+				...(Object.keys(assertions).length ? { assertions } : {}),
 				unavailable,
 				severity: review?.severity ?? (verdict === "bug" ? "medium" : "none"),
 				note: review?.note ?? "",
@@ -257,13 +467,15 @@ export function generateGallery(options: Options) {
 			id,
 			group: meta?.group ?? "Other",
 			surface: meta?.surface ?? id,
+			...(isSeq ? { kind: "sequence" as const } : {}),
 			comparisons,
 		});
 	}
 
 	counts.images = images.size;
+	if (videos.size > 0) counts.videos = videos.size;
 	mkdirSync(out, { recursive: true });
-	writePage(join(out, "index.html"), report, images);
+	writePage(join(out, "index.html"), report, images, videos);
 	writeFileSync(
 		join(out, "_report.json"),
 		`${JSON.stringify(report, null, 2)}\n`,
@@ -271,6 +483,7 @@ export function generateGallery(options: Options) {
 	return {
 		states: counts.states,
 		images: counts.images,
+		...(videos.size > 0 ? { videos: videos.size } : {}),
 		missing: counts.missing,
 	};
 }

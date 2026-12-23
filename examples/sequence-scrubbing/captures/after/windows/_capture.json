@@ -1,0 +1,63 @@
+{
+	"version": 1,
+	"platform": "windows",
+	"driver": "command",
+	"dryRun": false,
+	"binarySha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+	"states": 2,
+	"captured": 2,
+	"harness": 0,
+	"results": [
+		{
+			"stateId": "timeline_idle",
+			"status": "captured",
+			"file": "windows/timeline_idle.png",
+			"width": 1,
+			"height": 1,
+			"bytes": 68,
+			"group": "Timeline",
+			"surface": "Timeline ready with Play control"
+		},
+		{
+			"stateId": "timeline_scrub",
+			"kind": "sequence",
+			"status": "captured",
+			"file": "windows/timeline_scrub.mp4",
+			"metricsFile": "windows/timeline_scrub.metrics.json",
+			"sheetFile": "windows/timeline_scrub.sheet.png",
+			"width": 160,
+			"height": 120,
+			"duration": 0.833,
+			"fps": 12,
+			"codec": "h264",
+			"bytes": 10141,
+			"assertionsPassed": true,
+			"metrics": {
+				"stateId": "timeline_scrub",
+				"platform": "windows",
+				"ffprobe": {
+					"codec": "h264",
+					"fps": 12,
+					"duration": 0.833,
+					"width": 160,
+					"height": 120,
+					"audioCodec": null,
+					"hasAudio": false,
+					"pixelFormat": "yuv420p"
+				},
+				"frozenFrameRuns": [],
+				"frameDeltas": [
+					0.014718, 0.01859, 0.016903, 0.018801, 0.023057, 0.019435, 0.020109,
+					0.024208, 0.020559
+				],
+				"monotonicTimecode": true,
+				"decodeExitCode": 0,
+				"hasAudio": false,
+				"totalFrames": 10,
+				"bytes": 10141
+			},
+			"group": "Timeline",
+			"surface": "Scrub playhead across clip"
+		}
+	]
+}
